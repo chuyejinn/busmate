@@ -2,7 +2,38 @@
 
 이동 시간에 맞춘 출퇴근 공부 AI 에이전트. 수업 PDF를 통째로 올리면, 오늘 버스 이동 시간·컨디션·오답에 맞춰 "듣기 + 귀로 푸는 퀴즈" 계획을 짜 주고, 화면을 보지 않고도 공부를 끝낼 수 있게 돕는 웹 앱(PWA)이다.
 
-다른 교육생이 작성한 PRD(《BUSMATE 프로젝트 문서》)를 기반으로 구현했다. 요구사항은 [PRD.md](PRD.md)에 원안 그대로 두고, 개발 중 생긴 모호한 점·결정은 [DECISION.md](DECISION.md)에 기록했다.
+- **써 보기**: https://busmate-two.vercel.app (비밀번호로 잠겨 있다)
+- **상태**: 배포 완료. 실제 버스에서 써 보며 다듬는 중이다.
+
+![홈, 귀 모드 듣기, 눈 모드 듣기](doc/images/screens-1.png)
+![눈 모드 퀴즈, 이번 주 기록, 설정](doc/images/screens-2.png)
+
+## 왜 만들었나
+
+판교와 인천을 오가는 통학 버스에서 보내는 시간이 길다. 흔들리는 버스에서는 화면을 보며 공부하기 어렵다. "버스에서 버리는 시간이 아깝다"는 경험에서 출발해, 화면을 끄고 귀로 듣고 귀로 퀴즈까지 푸는 앱을 만들었다.
+
+## 무엇을 하나
+
+1. 수업 PDF를 올리면 단원별로 정리한다.
+2. 타는 곳, 갈아타는 곳, 내리는 곳을 방향까지 골라 노선을 등록한다.
+3. 컨디션(쌩쌩·보통·피곤)과 공부할 단원을 고르고 "출발하기"를 누른다.
+4. AI가 오늘 버스 타는 시간에 딱 맞게 듣기와 퀴즈 계획을 짠다.
+5. 버스에서는 이어폰으로 듣는다. 눈 모드로 바꾸면 듣는 글도 함께 보인다.
+6. 퀴즈는 귀 모드(듣고 고르기)와 눈 모드(읽고 고르기) 가운데 고른다.
+7. 버스 위치를 따라가다가 환승할 때와 내릴 때를 알려 준다.
+8. 정리 카드, 오답 노트, 연속 기록이 쌓인다.
+
+![서비스 흐름](doc/images/service-flow.png)
+
+## 누가 무엇을 했나
+
+| 단계 | 한 일 |
+|---|---|
+| 기획 | 문제 정의, PRD 작성, 화면과 말투 방향 정하기 — 저장소 주인 |
+| 1차 개발 | PRD를 받아 꼭 필요한 기능(Must) 구현 — 함께 수업을 듣는 다른 교육생 |
+| 마무리와 배포 | 나머지 기능(Should) 완성, 실제 노선과 버스 API 연결, 모델 교체, Vercel·Railway 배포 — 저장소 주인 |
+
+요구사항은 [PRD.md](PRD.md)에 원안 그대로 두고, 개발 중 생긴 모호한 점과 결정은 [DECISION.md](DECISION.md)에 기록했다(DEC-001~097).
 
 ## 제출 파일
 
@@ -18,12 +49,27 @@
 
 ## 구성
 
-- **프론트**: React + Vite PWA (아이폰 Safari 홈 화면 앱 우선)
-- **백엔드**: FastAPI, SQLite(기록), Chroma + bge-m3(교재 검색), PyMuPDF(PDF 페이지 추출)
-- **AI**: Claude(계획 에이전트), 실패 시 OpenAI로 대체, OpenAI TTS(mp3) — 모델 선택 근거는 DECISION.md DEC-018·035·036
-- **배포(예정)**: Vercel(프론트) + Railway(백엔드, SQLite·Chroma 볼륨)
+![아키텍처](doc/images/architecture.png)
 
-2026-12-14에 Should 기능(자동 모드, 피곤 모드, 노선 등록, 하차·환승 알림, 연속 기록, 내 버스 따라가기, 노선 미션, 오답 다시 풀기·고급 설정)을 더했다. 버스 기능은 `DATA_GO_KR_API_KEY`(TAGO 버스위치·노선·도착 정보 활용 신청)가 있어야 하고, 푸시 알림은 `pywebpush`와 VAPID 키가 있어야 켜진다(DEC-090·091). 없으면 시간 기준과 앱 안 알림으로 동작한다.
+- **프론트**: React + Vite PWA (아이폰 Safari 홈 화면 앱 우선) — Vercel에 배포
+- **백엔드**: FastAPI, SQLite(기록), Chroma(교재 검색), PyMuPDF(PDF 페이지 추출) — Railway에 배포, 볼륨 `/data`에 저장
+- **AI**: 계획 에이전트는 `ANTHROPIC_API_KEY`가 있으면 Claude를 쓰고, 없으면 OpenAI(`gpt-5.4-mini`)를 쓴다. 지금 배포본은 OpenAI만 쓴다. 목소리는 OpenAI TTS(`gpt-4o-mini-tts`)다.
+- **교재 검색**: `EMBED_PROVIDER=openai`면 OpenAI 임베딩(`text-embedding-3-small`), 없으면 내 컴퓨터에서 bge-m3를 돌린다. 작은 서버에서는 openai로 둔다(DEC-097).
+- **버스 정보**: 국토교통부 TAGO 버스노선·버스위치·버스도착 정보 API
+- **배포**: `main`에 push하면 Vercel과 Railway가 자동으로 새로 배포한다.
+
+버스 기능은 `DATA_GO_KR_API_KEY`가 있어야 하고, 푸시 알림은 `pywebpush`와 VAPID 키가 있어야 켜진다(DEC-090·091). 없으면 시간 기준과 앱 안 알림으로 동작한다.
+
+## 지키는 약속
+
+- API 키와 비밀번호는 환경 변수로만 넣는다. `.env`, `data/`, 교재 PDF는 커밋하지 않는다.
+- 모든 API는 비밀번호 로그인 뒤에만 열린다.
+- 폰 GPS는 쓰지 않는다. 탄 버스 번호판 정보는 내리면 지운다.
+
+## 아직 확인하지 못한 것
+
+- 실제 버스 안에서의 버스 따라가기와 하차·환승 알림
+- 푸시 알림(VAPID 키 미설정), 안드로이드
 
 구현 현황은 [doc/tasks/README.md](doc/tasks/README.md)의 state 열을 본다.
 
@@ -35,7 +81,7 @@
 # 1) 백엔드 — http://localhost:8000
 cd backend
 uv sync
-cp .env.example .env      # ANTHROPIC_API_KEY, OPENAI_API_KEY, DATA_GO_KR_API_KEY, APP_PASSWORD 채우기 (커밋 금지)
+cp .env.example .env      # OPENAI_API_KEY, DATA_GO_KR_API_KEY, APP_PASSWORD 채우기 (ANTHROPIC_API_KEY는 선택, 커밋 금지)
 uv run uvicorn app.main:app --reload --port 8000
 
 # 2) 프론트 — http://localhost:5173 (/api → 8000 프록시)
@@ -50,4 +96,5 @@ make check                # AGENTS.md 100줄, pytest, lint, build
 브라우저에서 http://localhost:5173 을 열고 `APP_PASSWORD`로 로그인한다. 설정 › 교재 PDF에서 강의 PDF를 올린 뒤 홈에서 "출발하기"를 누르면 계획이 만들어진다.
 
 - 교재·기록·음성 파일은 로컬 `data/`에 저장된다(커밋하지 않음).
+- 화면에 나오는 정류장·기록 사진은 예시 데이터다.
 - 서비스 워커·Web Push·잠금화면 재생은 HTTPS에서만 동작하므로 아이폰 확인은 배포 주소에서 한다.
