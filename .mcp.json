@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "@playwright/mcp@latest",
+        "--browser",
+        "chromium",
+        "--headless",
+        "--isolated",
+        "--device",
+        "iPhone 15",
+        "--viewport-size",
+        "402x874",
+        "--config",
+        ".claude/playwright-mcp.json"
+      ]
+    }
+  }
+}

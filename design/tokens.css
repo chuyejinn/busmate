@@ -1,0 +1,22 @@
+:root{
+  --bg-charcoal: #18181D; /* 앱 바탕 */
+  --bg-black: #000000; /* 듣기·퀴즈·잠금화면 바탕 */
+  --surface-card: #222228; /* 카드·시트 */
+  --surface-tile: #2A2A31; /* 버튼·아이콘 타일 */
+  --line-divider: #2E2E35; /* 구분선 */
+  --line-border: #3A3A42; /* 테두리·점선 */
+  --accent-coral: #FF6A4D; /* 주 버튼·진행·지금 위치·완료 체크·선택 상태 */
+  --accent-coral-14: rgba(255,106,77,0.14); /* 아이콘 타일·칩·강조 카드 바탕 */
+  --accent-peach: #FFD2C4; /* 버스 번호 칩만 */
+  --text-primary: #F5F2EF; /* 본문(웜화이트) */
+  --text-secondary: #CBC7C3; /* 보조 본문 */
+  --text-tertiary: #9C9AA3; /* 설명 */
+  --text-disabled: #6E6C75; /* 비활성·완료 */
+  --radius-card:20px; --radius-button:16px; --radius-tile-40:12px; --radius-tile-32:10px; --radius-pill:999px;
+  --radius-sheet:24px; /* 시트 위쪽 — DESIGN 2장 값 */
+  --radius-bar:2px; /* 진행·배분 막대, 범례 점 — SPEC 11에 없어 시안 값으로 채움 */
+  --space-unit:4px; --screen-x:24px; --card-x:20px;
+  --ease: cubic-bezier(0.22,0.61,0.36,1); --dur-press:120ms; --dur-toggle:200ms; --dur-sheet:320ms;
+  --dur-progress:400ms; --dur-spin:800ms; /* 진행 막대 늘어남, 진행 중 표시 한 바퀴 — 시안 값 */
+  --font: 'Pretendard Variable', 'Pretendard', -apple-system, sans-serif;
+}

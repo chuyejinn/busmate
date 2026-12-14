@@ -1,0 +1,5 @@
+# 비밀값은 Railway 변수로만 넣는다. .env를 올리지 않는다.
+.env
+.venv/
+__pycache__/
+.pytest_cache/

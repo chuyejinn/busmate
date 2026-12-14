@@ -1,0 +1,411 @@
+{
+  "bg": {
+    "charcoal": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0941,
+          0.0941,
+          0.1137
+        ],
+        "alpha": 1,
+        "hex": "#18181D"
+      },
+      "$description": "앱 바탕",
+      "$extensions": {
+        "com.figma.scopes": [
+          "FRAME_FILL",
+          "SHAPE_FILL"
+        ]
+      }
+    },
+    "black": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "alpha": 1,
+        "hex": "#000000"
+      },
+      "$description": "듣기·퀴즈·잠금화면 바탕",
+      "$extensions": {
+        "com.figma.scopes": [
+          "FRAME_FILL",
+          "SHAPE_FILL"
+        ]
+      }
+    }
+  },
+  "surface": {
+    "card": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.1333,
+          0.1333,
+          0.1569
+        ],
+        "alpha": 1,
+        "hex": "#222228"
+      },
+      "$description": "카드·시트",
+      "$extensions": {
+        "com.figma.scopes": [
+          "FRAME_FILL",
+          "SHAPE_FILL"
+        ]
+      }
+    },
+    "tile": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.1647,
+          0.1647,
+          0.1922
+        ],
+        "alpha": 1,
+        "hex": "#2A2A31"
+      },
+      "$description": "버튼·아이콘 타일",
+      "$extensions": {
+        "com.figma.scopes": [
+          "FRAME_FILL",
+          "SHAPE_FILL"
+        ]
+      }
+    }
+  },
+  "line": {
+    "divider": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.1804,
+          0.1804,
+          0.2078
+        ],
+        "alpha": 1,
+        "hex": "#2E2E35"
+      },
+      "$description": "구분선",
+      "$extensions": {
+        "com.figma.scopes": [
+          "STROKE_COLOR",
+          "FRAME_FILL",
+          "SHAPE_FILL"
+        ]
+      }
+    },
+    "border": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.2275,
+          0.2275,
+          0.2588
+        ],
+        "alpha": 1,
+        "hex": "#3A3A42"
+      },
+      "$description": "테두리·점선",
+      "$extensions": {
+        "com.figma.scopes": [
+          "STROKE_COLOR"
+        ]
+      }
+    }
+  },
+  "accent": {
+    "coral": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1.0,
+          0.4157,
+          0.302
+        ],
+        "alpha": 1,
+        "hex": "#FF6A4D"
+      },
+      "$description": "주 버튼·진행·지금 위치·완료 체크·선택 상태",
+      "$extensions": {
+        "com.figma.scopes": [
+          "ALL_FILLS",
+          "STROKE_COLOR"
+        ]
+      }
+    },
+    "coral-14": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1.0,
+          0.4157,
+          0.302
+        ],
+        "alpha": 0.14,
+        "hex": "#FF6A4D"
+      },
+      "$description": "아이콘 타일·칩·강조 카드 바탕",
+      "$extensions": {
+        "com.figma.scopes": [
+          "FRAME_FILL",
+          "SHAPE_FILL"
+        ]
+      }
+    },
+    "peach": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1.0,
+          0.8235,
+          0.7686
+        ],
+        "alpha": 1,
+        "hex": "#FFD2C4"
+      },
+      "$description": "버스 번호 칩만",
+      "$extensions": {
+        "com.figma.scopes": [
+          "FRAME_FILL",
+          "SHAPE_FILL"
+        ]
+      }
+    }
+  },
+  "text": {
+    "primary": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.9608,
+          0.949,
+          0.9373
+        ],
+        "alpha": 1,
+        "hex": "#F5F2EF"
+      },
+      "$description": "본문(웜화이트)",
+      "$extensions": {
+        "com.figma.scopes": [
+          "TEXT_FILL",
+          "SHAPE_FILL"
+        ]
+      }
+    },
+    "secondary": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.7961,
+          0.7804,
+          0.7647
+        ],
+        "alpha": 1,
+        "hex": "#CBC7C3"
+      },
+      "$description": "보조 본문",
+      "$extensions": {
+        "com.figma.scopes": [
+          "TEXT_FILL"
+        ]
+      }
+    },
+    "tertiary": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.6118,
+          0.6039,
+          0.6392
+        ],
+        "alpha": 1,
+        "hex": "#9C9AA3"
+      },
+      "$description": "설명",
+      "$extensions": {
+        "com.figma.scopes": [
+          "TEXT_FILL",
+          "SHAPE_FILL"
+        ]
+      }
+    },
+    "disabled": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.4314,
+          0.4235,
+          0.4588
+        ],
+        "alpha": 1,
+        "hex": "#6E6C75"
+      },
+      "$description": "비활성·완료",
+      "$extensions": {
+        "com.figma.scopes": [
+          "TEXT_FILL",
+          "SHAPE_FILL"
+        ]
+      }
+    }
+  },
+  "radius": {
+    "card": {
+      "$type": "number",
+      "$value": 20,
+      "$description": "카드",
+      "$extensions": {
+        "com.figma.scopes": [
+          "CORNER_RADIUS"
+        ]
+      }
+    },
+    "button": {
+      "$type": "number",
+      "$value": 16,
+      "$description": "컨디션 카드·주 버튼",
+      "$extensions": {
+        "com.figma.scopes": [
+          "CORNER_RADIUS"
+        ]
+      }
+    },
+    "tile-40": {
+      "$type": "number",
+      "$value": 12,
+      "$description": "아이콘 타일 40px",
+      "$extensions": {
+        "com.figma.scopes": [
+          "CORNER_RADIUS"
+        ]
+      }
+    },
+    "tile-32": {
+      "$type": "number",
+      "$value": 10,
+      "$description": "아이콘 타일 32px",
+      "$extensions": {
+        "com.figma.scopes": [
+          "CORNER_RADIUS"
+        ]
+      }
+    },
+    "pill": {
+      "$type": "number",
+      "$value": 999,
+      "$description": "칩·토글",
+      "$extensions": {
+        "com.figma.scopes": [
+          "CORNER_RADIUS"
+        ]
+      }
+    },
+    "bar": {
+      "$type": "number",
+      "$value": 2,
+      "$description": "진행·배분 막대, 범례 점 (시안 값)",
+      "$extensions": {
+        "com.figma.scopes": [
+          "CORNER_RADIUS"
+        ]
+      }
+    },
+    "sheet": {
+      "$type": "number",
+      "$value": 24,
+      "$description": "시트 위쪽",
+      "$extensions": {
+        "com.figma.scopes": [
+          "CORNER_RADIUS"
+        ]
+      }
+    }
+  },
+  "space": {
+    "4": {
+      "$type": "number",
+      "$value": 4,
+      "$description": "기본 단위",
+      "$extensions": {
+        "com.figma.scopes": [
+          "GAP",
+          "WIDTH_HEIGHT"
+        ]
+      }
+    },
+    "8": {
+      "$type": "number",
+      "$value": 8,
+      "$description": "붙은 요소",
+      "$extensions": {
+        "com.figma.scopes": [
+          "GAP",
+          "WIDTH_HEIGHT"
+        ]
+      }
+    },
+    "12": {
+      "$type": "number",
+      "$value": 12,
+      "$description": "리스트 줄 사이",
+      "$extensions": {
+        "com.figma.scopes": [
+          "GAP",
+          "WIDTH_HEIGHT"
+        ]
+      }
+    },
+    "16": {
+      "$type": "number",
+      "$value": 16,
+      "$description": "리스트 줄 사이",
+      "$extensions": {
+        "com.figma.scopes": [
+          "GAP",
+          "WIDTH_HEIGHT"
+        ]
+      }
+    },
+    "20": {
+      "$type": "number",
+      "$value": 20,
+      "$description": "카드 좌우",
+      "$extensions": {
+        "com.figma.scopes": [
+          "GAP",
+          "WIDTH_HEIGHT"
+        ]
+      }
+    },
+    "24": {
+      "$type": "number",
+      "$value": 24,
+      "$description": "화면 좌우",
+      "$extensions": {
+        "com.figma.scopes": [
+          "GAP",
+          "WIDTH_HEIGHT"
+        ]
+      }
+    }
+  }
+}

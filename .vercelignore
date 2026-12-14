@@ -1,0 +1,11 @@
+# Vercel은 저장소 루트에서 올리고 frontend/를 루트 디렉터리로 빌드한다(design/tokens.css를 함께 써야 해서).
+# 비밀값·교재·백엔드는 올리지 않는다.
+.env
+**/.env
+data/
+*.pdf
+backend/
+.claude/
+.playwright-mcp/
+frontend/node_modules/
+frontend/dist/

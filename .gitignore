@@ -1,0 +1,9 @@
+.env
+data/
+*.pdf
+backend/.venv/
+__pycache__/
+.pytest_cache/
+.playwright-mcp/
+.vercel
+.env.local
