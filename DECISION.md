@@ -1201,3 +1201,14 @@
 - **Impact:** Listen 화면만. 서버·계획 JSON 변화 없음(이미 받은 script를 쓴다).
 - **Status:** 승인 (Approved) — 의뢰인 선택
 - **Date:** 2026-12-14 · **Source:** 의뢰인 사용 후 요청
+
+### DEC-097 · 교재 임베딩 방식을 환경 변수로 고른다 (`EMBED_PROVIDER=openai`면 OpenAI 임베딩)
+- **Related Requirement:** FR-001, FR-006 / SPEC 2.2(bge-m3), DEC-057(배포)
+- **Issue:** 의뢰인이 자기 계정으로 Railway 무료 체험에 올리자, 서버가 bge-m3(2.3GB)를 읽은 직후 꺼졌다 켜지기를 되풀이했다(메모리 부족). 유료 요금제를 쓰지 않고 배포하고 싶어 한다.
+- **Options:**
+  - 유료 요금제(코드 그대로) / 더 작은 로컬 모델 / 임베딩을 OpenAI API로
+- **Decision:** 환경 변수 `EMBED_PROVIDER`가 `openai`면 OpenAI `text-embedding-3-small`(상수 `OPENAI_EMBED_MODEL`)로 임베딩하고 서버 시작 때 모델을 불러오지 않는다. 값이 없으면 지금처럼 bge-m3(local). 두 방식은 벡터 길이가 달라 Chroma 컬렉션을 따로 쓴다(`materials` / `materials_openai`). 방식을 바꾸면 교재를 다시 올려야 검색된다.
+- **Reason:** 의존성을 더하지 않고(openai 패키지는 이미 있음) 서버 메모리를 약 180MB로 줄인다. 로컬 개발과 기존 배포는 그대로 둔다.
+- **Impact:** 교재 내용이 임베딩을 위해 OpenAI로 전송된다(데이터, 소액 비용) — DEC-018과 같은 종류의 영향. 검색 품질은 bge-m3와 다를 수 있고 비교하지 않았다. 빌드 이미지에는 torch가 그대로 들어가 빌드 시간은 줄지 않는다.
+- **Status:** 확인 대기 (Pending) — 의뢰인 요청으로 진행
+- **Date:** 2026-12-14 · **Source:** 의뢰인 배포 중 요청

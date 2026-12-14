@@ -39,7 +39,9 @@ from app.constants import BUS_CITIES, MODE_NAMES, PLAYBACK_RATES, ROUTE_DIRECTIO
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # bge-m3는 처음 쓸 때 수 초가 걸린다. 첫 계획 요청이 기다리지 않게 서버 시작 때 불러 둔다(PRD 9.4 G24).
-    materials.embed(["warm up"])
+    # OpenAI 임베딩(EMBED_PROVIDER=openai, DEC-097)은 미리 불러 둘 모델이 없다.
+    if materials.provider() == "local":
+        materials.embed(["warm up"])
     # 앱이 꺼져 있어도 하차·저녁 알림이 가도록 1분마다 확인한다(SPEC 5.1, 3.5)
     if os.getenv("SCHEDULER", "on") != "off":
         scheduler.start([USER_ID])

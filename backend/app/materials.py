@@ -8,6 +8,8 @@ from pathlib import Path
 import chromadb
 import pymupdf
 
+from app.constants import OPENAI_EMBED_MODEL
+
 # 로컬은 저장소의 data/chroma, Railway는 볼륨 경로를 CHROMA_PATH로 준다.
 CHROMA_PATH = Path(os.getenv("CHROMA_PATH") or Path(__file__).resolve().parents[2] / "data" / "chroma")
 EMBED_MODEL = "BAAI/bge-m3"
@@ -38,20 +40,29 @@ def _model():
     return SentenceTransformer(EMBED_MODEL)
 
 
+def provider() -> str:
+    """임베딩을 어디서 만드는가(DEC-097). 기본 local(bge-m3, 메모리 2GB 이상), openai면 OpenAI API(서버가 가벼움)."""
+    return "openai" if os.getenv("EMBED_PROVIDER", "").strip().lower() == "openai" else "local"
+
+
 def embed(texts: list[str]) -> list[list[float]]:
+    if provider() == "openai":
+        import openai
+
+        res = openai.OpenAI(max_retries=2, timeout=60.0).embeddings.create(model=OPENAI_EMBED_MODEL, input=texts)
+        return [d.embedding for d in sorted(res.data, key=lambda d: d.index)]
     return _model().encode(texts, normalize_embeddings=True).tolist()
 
 
 @lru_cache
-def _collection(path: str):
+def _collection(path: str, name: str = "materials"):
     client = chromadb.PersistentClient(path=path, settings=chromadb.Settings(anonymized_telemetry=False))
-    return client.get_or_create_collection(
-        "materials", embedding_function=None, configuration={"hnsw": {"space": "cosine"}}
-    )
+    return client.get_or_create_collection(name, embedding_function=None, configuration={"hnsw": {"space": "cosine"}})
 
 
 def collection():
-    return _collection(str(CHROMA_PATH))
+    # 두 방식은 벡터 길이가 달라 섞을 수 없다. 방식마다 다른 컬렉션을 쓴다
+    return _collection(str(CHROMA_PATH), "materials_openai" if provider() == "openai" else "materials")
 
 
 def read_pages(data: bytes, file_name: str) -> tuple[int, list[str], list[tuple[int, str, str]]]:

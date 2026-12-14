@@ -3,6 +3,7 @@
 CLAUDE_MODEL = "claude-sonnet-5-5"  # PRD 9.4 Q7
 OPENAI_FALLBACK_MODEL = "gpt-5.4-mini"  # PRD 9.4 Q8. 2026-12-14: 의뢰인 OpenAI 계정에 gpt-6.2-sol 권한이 없어, 도구 호출이 되는 모델로 바꿈
 TTS_MODEL = "gpt-4o-mini-tts"  # PRD 9.4 Q3. 2026-12-14: 날짜가 붙은 버전은 의뢰인 계정에 권한이 없어 기본 이름으로
+OPENAI_EMBED_MODEL = "text-embedding-3-small"  # EMBED_PROVIDER=openai일 때 교재 임베딩(DEC-097)
 
 # 목소리 3종(PRD 9.4 Q3). 첫 번째가 기본.
 VOICES = [

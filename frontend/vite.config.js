@@ -24,6 +24,8 @@ export default defineConfig({
   ],
   server: {
     fs: { allow: ['..'] },
+    // 내 컴퓨터에서 켠 앱을 임시 주소(cloudflared 터널)로 휴대폰에서 열 때만 쓴다. 정식 배포와는 무관
+    allowedHosts: ['.trycloudflare.com'],
     proxy: {
       '/api': { target: 'http://localhost:8000', rewrite: (path) => path.replace(/^\/api/, '') },
     },
