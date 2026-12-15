@@ -61,7 +61,7 @@ export default function Materials({ go }) {
     setProgress({ state: 'idle' })
     const stopWatch = watchUploadProgress(api, setProgress)
     try {
-      const res = await api('/materials/notion', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ link }) })
+      const res = await api('/materials/notion', { method: 'POST', body: JSON.stringify({ link }) })
       const r = await res.json().catch(() => ({}))
       if (res.ok) {
         setMessage(C.saved(r.pages_saved))
