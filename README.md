@@ -87,23 +87,45 @@
 
 준비물: git, Node.js(npm), [uv](https://docs.astral.sh/uv/)(Python 3.12를 받아 준다), make. 처음이면 `./init.sh --check`로 점검한다.
 
+터미널 두 개를 쓴다. 백엔드와 프론트를 동시에 켜 두어야 한다. 모두 저장소 맨 위 폴더에서 시작한다.
+
+**1) 백엔드 (터미널 1)** — http://localhost:8000
+
 ```bash
-# 1) 백엔드 — http://localhost:8000
 cd backend
 uv sync
-cp .env.example .env      # OPENAI_API_KEY, DATA_GO_KR_API_KEY, APP_PASSWORD 채우기 (ANTHROPIC_API_KEY·NOTION_TOKEN은 선택, 커밋 금지)
+cp .env.example .env
 uv run uvicorn app.main:app --reload --port 8000
-
-# 2) 프론트 — http://localhost:5173 (/api → 8000 프록시)
-cd frontend
-npm install
-npm run dev               # 같은 와이파이의 아이폰에서 보려면: npm run dev -- --host
-
-# 3) 확인
-make check                # AGENTS.md 100줄, pytest, lint, build
 ```
 
-브라우저에서 http://localhost:5173 을 열고 `APP_PASSWORD`로 로그인한다. 설정 › 교재 PDF에서 강의 PDF를 올리거나 노션 페이지를 추가한 뒤 홈에서 "출발하기"를 누르면 계획이 만들어진다.
+`cp` 다음에 `backend/.env`를 열어 값을 채운다. 이 파일은 커밋하지 않는다.
+
+| 이름 | 꼭 필요? | 설명 |
+|---|---|---|
+| `OPENAI_API_KEY` | 필수 | 계획·목소리·교재 검색 |
+| `APP_PASSWORD` | 필수 | 로그인 비밀번호(내가 정한다) |
+| `DATA_GO_KR_API_KEY` | 버스 기능에 필요 | 없으면 시간 기준으로 동작 |
+| `EMBED_PROVIDER` | 권장 `openai` | 비우면 내 컴퓨터에 bge-m3(약 2GB)를 받는다 |
+| `ANTHROPIC_API_KEY` | 선택 | 있으면 계획을 Claude가 짠다 |
+| `NOTION_TOKEN` | 선택 | 노션 가져오기에만 쓴다 |
+
+**2) 프론트 (터미널 2)** — http://localhost:5173 (`/api`는 8000으로 넘겨 준다)
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+같은 와이파이의 아이폰에서 보려면 `npm run dev -- --host`로 켠다.
+
+**3) 확인 (저장소 맨 위 폴더에서)**
+
+```bash
+make check    # AGENTS.md 100줄, pytest, lint, build
+```
+
+브라우저에서 http://localhost:5173 을 열고 `APP_PASSWORD`로 로그인한다. 설정 › 교재에서 강의 PDF를 올리거나 노션 페이지를 추가한 뒤 홈에서 "출발하기"를 누르면 계획이 만들어진다.
 
 - 교재·기록·음성 파일은 로컬 `data/`에 저장된다(커밋하지 않음).
 - 화면에 나오는 정류장·기록 사진은 예시 데이터다.
