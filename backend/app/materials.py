@@ -28,9 +28,18 @@ def start(user_id: int, file_name: str) -> None:
     _progress[user_id] = {"state": "reading", "file_name": file_name, "pages_done": 0, "pages_total": 0}
 
 
-def finish(user_id: int, state: str) -> None:
-    """done 또는 failed. 쪽 수는 그대로 둔다."""
-    _progress[user_id] = {**_progress[user_id], "state": state}
+def finish(user_id: int, state: str, **more) -> None:
+    """done 또는 failed. 쪽 수는 그대로 둔다. more: 뒤에서 도는 가져오기(노션)의 결과(DEC-099)."""
+    _progress[user_id] = {**_progress[user_id], "state": state, **more}
+
+
+def busy(user_id: int) -> bool:
+    return progress(user_id)["state"] in ("reading", "saving")
+
+
+def reading(user_id: int, blocks: int) -> None:
+    """노션에서 읽은 블록 수(진행 표시)."""
+    _progress[user_id]["blocks"] = blocks
 
 
 @lru_cache

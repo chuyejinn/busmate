@@ -3,6 +3,7 @@ import logging
 import os
 import re
 import secrets
+import threading
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
@@ -160,25 +161,43 @@ class NotionIn(BaseModel):
     link: str = Field(min_length=1, max_length=4000)  # 한글 제목이 든 주소는 아주 길다
 
 
-@app.post("/materials/notion")
+def _spawn(work) -> None:
+    """오래 걸리는 일을 뒤에서 돌린다(테스트는 바로 돌리도록 바꿔 끼운다)."""
+    threading.Thread(target=work, daemon=True).start()
+
+
+@app.post("/materials/notion", status_code=202)
 def import_notion(body: NotionIn):
-    """노션 페이지를 교재로 가져온다(DEC-099). 같은 제목의 교재가 있으면 새 내용으로 바꾼다(다시 가져오기)."""
-    materials.start(USER_ID, "Notion")
+    """노션 페이지를 교재로 가져온다(DEC-099). 하위 페이지까지 읽느라 몇 분 걸릴 수 있어 뒤에서 돌리고 바로 답한다.
+    진행과 결과는 GET /materials/progress(state, blocks, pages_done, error, pages_saved, truncated)로 본다.
+    같은 제목의 교재가 있으면 새 내용으로 바꾼다(다시 가져오기)."""
+    if materials.busy(USER_ID):
+        return JSONResponse({"detail": "busy"}, status_code=409)
     try:
-        title, units, pages = notion.read_page(body.link)
+        _, title = notion.page_title(body.link)  # 열쇠·주소·권한 문제는 바로 알려 준다
     except notion.NotionError as e:
-        materials.finish(USER_ID, "failed")
         return JSONResponse({"detail": e.code}, status_code=502 if e.code.startswith("failed") else 400)
-    if not pages:
-        materials.finish(USER_ID, "failed")
-        return JSONResponse({"detail": "empty"}, status_code=400)
-    with db.connect() as conn:
-        found = conn.execute("SELECT id FROM materials WHERE user_id = ? AND file_name = ?", (USER_ID, title)).fetchone()
-    try:
-        return _store_material(title, len(pages), units, pages, found)
-    except Exception as e:  # 저장(임베딩) 실패도 까닭을 화면에 보여 준다
-        logging.getLogger(__name__).exception("노션 교재 저장 실패")
-        return JSONResponse({"detail": f"failed:save:{type(e).__name__}"}, status_code=502)
+    materials.start(USER_ID, title)
+
+    def work():
+        try:
+            _, units, pages, truncated = notion.read_page(body.link, lambda n: materials.reading(USER_ID, n))
+            if not pages:
+                return materials.finish(USER_ID, "failed", error="empty")
+            with db.connect() as conn:
+                found = conn.execute(
+                    "SELECT id FROM materials WHERE user_id = ? AND file_name = ?", (USER_ID, title)
+                ).fetchone()
+            out = _store_material(title, len(pages), units, pages, found)
+            materials.finish(USER_ID, "done", pages_saved=out["pages_saved"], truncated=truncated)
+        except notion.NotionError as e:
+            materials.finish(USER_ID, "failed", error=e.code)
+        except Exception as e:  # 저장(임베딩) 실패도 까닭을 화면에 보여 준다
+            logging.getLogger(__name__).exception("노션 교재 저장 실패")
+            materials.finish(USER_ID, "failed", error=f"failed:save:{type(e).__name__}")
+
+    _spawn(work)
+    return {"started": True, "file_name": title}
 
 
 @app.get("/materials")

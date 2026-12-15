@@ -58,19 +58,30 @@ export default function Materials({ go }) {
     setNotion(null)
     setBusy(true)
     setMessage('')
-    setProgress({ state: 'idle' })
-    const stopWatch = watchUploadProgress(api, setProgress)
+    setProgress({ state: 'reading', notion: true })
     try {
       const res = await api('/materials/notion', { method: 'POST', body: JSON.stringify({ link }) })
       const r = await res.json().catch(() => ({}))
-      if (res.ok) {
-        setMessage(C.saved(r.pages_saved))
-        await load()
-      } else setMessage(C.notionErrors[r.detail] || C.notionFailed(typeof r.detail === 'string' ? r.detail : res.status))
+      if (!res.ok) setMessage(C.notionErrors[r.detail] || C.notionFailed(typeof r.detail === 'string' ? r.detail : res.status))
+      else {
+        // 하위 페이지까지 읽느라 몇 분 걸릴 수 있어 서버가 뒤에서 돌린다. 끝날 때까지 진행을 묻는다(DEC-099)
+        const end = await new Promise((resolve) => {
+          const stop = watchUploadProgress(api, (p) => {
+            setProgress({ ...p, notion: true })
+            if (p.state !== 'reading' && p.state !== 'saving') { // idle: 서버가 도중에 다시 켜졌다
+              stop()
+              resolve(p)
+            }
+          })
+        })
+        if (end.state === 'done') {
+          setMessage(end.truncated ? `${C.saved(end.pages_saved)} · ${C.notionTruncated}` : C.saved(end.pages_saved))
+          await load()
+        } else setMessage(C.notionErrors[end.error] || C.notionFailed(end.error || end.state))
+      }
     } catch {
       setMessage(C.error)
     }
-    stopWatch()
     setProgress(null)
     setBusy(false)
   }

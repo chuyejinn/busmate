@@ -7,7 +7,8 @@ const C = VOICE_COPY.materials
 const saving = (p) => p?.state === 'saving'
 
 // 저장 중이면 "23 / 66쪽 저장했어요", 그 전(파일 전송·쪽 읽기)은 한 줄 안내
-export const uploadProgressText = (p) => (saving(p) ? C.progressSaving(p.pages_done, p.pages_total) : C.progressReading)
+export const uploadProgressText = (p) =>
+  saving(p) ? C.progressSaving(p.pages_done, p.pages_total) : p?.notion ? C.notionReading(p.blocks) : C.progressReading
 
 export const uploadPercent = (p) => (saving(p) && p.pages_total > 0 ? Math.round((p.pages_done / p.pages_total) * 100) : 0)
 
