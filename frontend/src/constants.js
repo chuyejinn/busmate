@@ -344,6 +344,17 @@ export const VOICE_COPY = {
     overwrite: '덮어쓰기',
     cancel: '취소',
     notPdf: 'PDF 파일을 열 수 없어요. 다른 파일을 골라 주세요',
+    notion: '노션에서 가져오기',
+    notionTitle: '노션 페이지 가져오기',
+    notionDesc: '페이지 주소를 붙여 넣어요. 같은 페이지를 다시 가져오면 새 내용으로 바뀌어요',
+    notionPlaceholder: 'https://www.notion.so/...',
+    notionGo: '가져오기',
+    notionErrors: {
+      no_token: '서버에 노션 열쇠(NOTION_TOKEN)가 없어요',
+      bad_link: '노션 페이지 주소가 아니에요. 주소를 다시 확인해 주세요',
+      no_access: '페이지를 열 수 없어요. 노션 페이지의 연결에 BUSMATE를 추가해 주세요',
+      empty: '페이지에 읽을 글이 없어요',
+    },
     error: '서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요',
   },
   login: {

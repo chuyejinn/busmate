@@ -264,6 +264,7 @@ b { font-weight: 600; }
 /* 9 설정 › 교재 PDF */
 .scroll.over-cta { bottom: 112px; }
 .scroll.over-cta.up { bottom: 168px; } /* 교재 올리는 중 진행 한 줄·막대만큼 더 (task20) */
+.scroll.over-cta.more { bottom: 146px; } .scroll.over-cta.more.up { bottom: 202px; } /* 아래 버튼이 두 줄일 때(DEC-099) */
 .up-prog { width: 100%; }
 .up-text { font-size: 13px; color: var(--text-secondary); }
 .up-prog .mk-prog { margin-top: 8px; }

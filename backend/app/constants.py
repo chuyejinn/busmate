@@ -87,6 +87,9 @@ REPLAN_GAP_MINUTES = 3  # 예상과 이만큼 벌어지면 남은 구간을 다�
 PACE_MIN_STOPS = 3  # 이만큼 지나면 오늘 실제 속도로 남은 시간을 잰다(DEC-098)
 FIND_BUS_MINUTES = 10  # 탈 때 버스를 못 찾으면 이 시간 동안 다시 찾는다
 LEARN_RIDES = 5  # 노선 시간은 최근 이만큼 탄 기록의 평균으로
+NOTION_VERSION = "2026-03-11"  # 노션 API 버전(DEC-099)
+NOTION_CHUNK_CHARS = 1200  # 노션 글을 이만큼씩 한 쪽으로 묶는다
+NOTION_MAX_BLOCKS = 3000  # 한 페이지에서 읽는 블록 상한
 TRANSFER_WAIT_MINUTES = 5  # 환승 대기 기본값
 TIME_ONLY_MINUTES = [20, 40, 60, 90]  # 노선 없이 시간만
 

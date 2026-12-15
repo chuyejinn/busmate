@@ -1,0 +1,92 @@
+"""노션 페이지를 교재로 가져오기(DEC-099): 가짜 노션 API 응답으로 확인한다."""
+
+import httpx
+import pytest
+
+from app import materials, notion
+from test_materials import client  # noqa: F401  (fixture)
+
+PAGE = "1234567890abcdef1234567890abcdef"
+LINK = f"https://www.notion.so/me/DB-{PAGE}?v=ffffffffffffffffffffffffffffffff"
+
+
+def block(kind, text, children=False, block_id="b"):
+    return {"id": block_id, "type": kind, "has_children": children, kind: {"rich_text": [{"plain_text": text}]}}
+
+
+class Api:
+    def __init__(self, monkeypatch, status=200):
+        self.status, self.seen = status, []
+        self.children = {
+            PAGE: [
+                block("paragraph", "들어가는 글"),
+                block("heading_1", "1. 정규화"),
+                block("paragraph", "정규화는 표를 쪼개서 중복을 없애는 일이에요."),
+                block("toggle", "더 보기", children=True, block_id="t1"),
+                block("heading_2", "2. 트랜잭션"),
+                block("bulleted_list_item", "원자성: 모두 되거나 모두 안 되거나"),
+                {"id": "x", "type": "divider", "has_children": False, "divider": {}},
+            ],
+            "t1": [block("paragraph", "1정규형은 칸 하나에 값 하나")],
+        }
+        monkeypatch.setenv("NOTION_TOKEN", "secret-test")
+        monkeypatch.setattr(httpx, "get", self.get)
+
+    def get(self, url, params, timeout, headers):
+        self.seen.append((url, headers))
+        api = self
+
+        class Res:
+            status_code = api.status
+
+            def json(self):
+                if "/pages/" in url:
+                    return {"properties": {"이름": {"type": "title", "title": [{"plain_text": "DB 정리"}]}}}
+                return {"results": api.children[url.split("/")[-2]], "has_more": False, "next_cursor": None}
+
+        return Res()
+
+
+def test_page_id_from_link_or_id():
+    assert notion.page_id(LINK) == PAGE
+    assert notion.page_id("12345678-90ab-cdef-1234-567890abcdef") == PAGE
+    with pytest.raises(notion.NotionError) as e:
+        notion.page_id("https://www.notion.so/me")
+    assert e.value.code == "bad_link"
+
+
+def test_read_page_splits_units_by_heading_and_reads_nested(monkeypatch):
+    api = Api(monkeypatch)
+    title, units, pages = notion.read_page(LINK)
+    assert (title, units) == ("DB 정리", ["DB 정리", "1. 정규화", "2. 트랜잭션"])
+    assert [(no, unit) for no, unit, _ in pages] == [(1, "DB 정리"), (2, "1. 정규화"), (3, "2. 트랜잭션")]
+    assert "1정규형" in pages[1][2] and pages[1][2].startswith("1. 정규화")
+    assert api.seen[0][1]["Authorization"] == "Bearer secret-test" and api.seen[0][1]["Notion-Version"]
+
+
+def test_long_unit_is_cut_into_pages(monkeypatch):
+    api = Api(monkeypatch)
+    api.children[PAGE] = [block("heading_1", "긴 단원")] + [block("paragraph", "가" * 500) for _ in range(5)]
+    _, units, pages = notion.read_page(PAGE)
+    assert units == ["긴 단원"] and len(pages) == 3 and {unit for _, unit, _ in pages} == {"긴 단원"}
+
+
+def test_import_saves_material_and_reimport_replaces(client, monkeypatch):  # noqa: F811
+    Api(monkeypatch)
+    res = client.post("/materials/notion", json={"link": LINK})
+    assert res.status_code == 200 and res.json()["pages_saved"] == 3
+    again = client.post("/materials/notion", json={"link": LINK}).json()
+    got = client.get("/materials").json()
+    assert [(m["file_name"], m["units"]) for m in got] == [("DB 정리", ["DB 정리", "1. 정규화", "2. 트랜잭션"])]
+    assert got[0]["material_id"] == again["material_id"]
+    assert materials.search(1, "정규화 중복", 1)[0]["unit"] == "1. 정규화"
+
+
+def test_import_errors(client, monkeypatch):  # noqa: F811
+    Api(monkeypatch, status=404)
+    assert client.post("/materials/notion", json={"link": LINK}).json() == {"detail": "no_access"}
+    assert client.post("/materials/notion", json={"link": "notion"}).json() == {"detail": "bad_link"}
+    monkeypatch.delenv("NOTION_TOKEN")
+    res = client.post("/materials/notion", json={"link": LINK})
+    assert (res.status_code, res.json()) == (400, {"detail": "no_token"})
+    assert client.get("/materials").json() == []

@@ -20,6 +20,7 @@ from app import (  # noqa: E402
     db,
     materials,
     missions,
+    notion,
     plans,
     prefetch,
     push,
@@ -124,7 +125,11 @@ def upload_material(file: UploadFile, overwrite: bool = False):
     except ValueError:
         materials.finish(USER_ID, "failed")
         return JSONResponse({"detail": "PDF 파일을 열 수 없어요"}, status_code=400)
-    # 새 청크를 다 저장한 뒤 옛 것을 지운다. 중간에 실패하면 기록은 되돌아가고 옛 교재가 남는다.
+    return _store_material(file_name, pages_total, units, pages, found)
+
+
+def _store_material(file_name: str, pages_total: int, units: list[str], pages: list, found) -> dict:
+    """교재 한 개를 저장한다. 새 청크를 다 저장한 뒤 옛 것을 지운다. 중간에 실패하면 기록은 되돌아가고 옛 교재가 남는다."""
     try:
         with db.connect() as conn:
             if found:
@@ -148,6 +153,27 @@ def upload_material(file: UploadFile, overwrite: bool = False):
         "pages_saved": len(saved),
         "pages_skipped": [no for no in range(1, pages_total + 1) if no not in saved],
     }
+
+
+class NotionIn(BaseModel):
+    link: str = Field(min_length=1, max_length=500)
+
+
+@app.post("/materials/notion")
+def import_notion(body: NotionIn):
+    """노션 페이지를 교재로 가져온다(DEC-099). 같은 제목의 교재가 있으면 새 내용으로 바꾼다(다시 가져오기)."""
+    materials.start(USER_ID, "Notion")
+    try:
+        title, units, pages = notion.read_page(body.link)
+    except notion.NotionError as e:
+        materials.finish(USER_ID, "failed")
+        return JSONResponse({"detail": e.code}, status_code=502 if e.code == "failed" else 400)
+    if not pages:
+        materials.finish(USER_ID, "failed")
+        return JSONResponse({"detail": "empty"}, status_code=400)
+    with db.connect() as conn:
+        found = conn.execute("SELECT id FROM materials WHERE user_id = ? AND file_name = ?", (USER_ID, title)).fetchone()
+    return _store_material(title, len(pages), units, pages, found)
 
 
 @app.get("/materials")

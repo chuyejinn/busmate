@@ -14,6 +14,7 @@ export default function Materials({ go }) {
   const [pending, setPending] = useState(null) // 덮어쓸지 묻는 중인 파일
   const [progress, setProgress] = useState(null) // 올리는 중 진행(task20), 아니면 null
   const input = useRef(null)
+  const [notion, setNotion] = useState(null) // 노션 주소를 적는 중이면 글자, 아니면 null(DEC-099)
 
   const load = () =>
     api('/materials')
@@ -51,6 +52,29 @@ export default function Materials({ go }) {
     setBusy(false)
   }
 
+  const importNotion = async () => {
+    const link = notion.trim()
+    if (!link) return
+    setNotion(null)
+    setBusy(true)
+    setMessage('')
+    setProgress({ state: 'idle' })
+    const stopWatch = watchUploadProgress(api, setProgress)
+    try {
+      const res = await api('/materials/notion', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ link }) })
+      const r = await res.json().catch(() => ({}))
+      if (res.ok) {
+        setMessage(C.saved(r.pages_saved))
+        await load()
+      } else setMessage(C.notionErrors[r.detail] || C.error)
+    } catch {
+      setMessage(C.error)
+    }
+    stopWatch()
+    setProgress(null)
+    setBusy(false)
+  }
+
   const onPick = (e) => {
     const file = e.target.files[0]
     e.target.value = '' // 같은 파일을 다시 골라도 change가 일어나게
@@ -76,7 +100,7 @@ export default function Materials({ go }) {
 
   return (
     <section className="screen charcoal">
-      <div className={`scroll over-cta${progress ? ' up' : ''}`}>
+      <div className={`scroll over-cta more${progress ? ' up' : ''}`}>
         <div className="pad">
           <header className="nav-head">
             <button className="back" aria-label={VOICE_COPY.common.back} onClick={() => go('/settings')}>
@@ -128,7 +152,29 @@ export default function Materials({ go }) {
         <button className="btn-primary wide" disabled={busy} onClick={() => input.current.click()}>
           {busy ? C.uploading : C.add}
         </button>
+        <button className="txt-btn" disabled={busy} onClick={() => setNotion('')}>
+          {C.notion}
+        </button>
       </div>
+      {notion !== null && (
+        <>
+          <div className="scrim" onClick={() => setNotion(null)} />
+          <div className="sheet" role="dialog" aria-label={C.notionTitle}>
+            <i className="grab" />
+            <h2 className="h-20">{C.notionTitle}</h2>
+            <p className="desc-14 mt-4">{C.notionDesc}</p>
+            <input className="input mt-16" type="url" inputMode="url" autoFocus placeholder={C.notionPlaceholder} value={notion} onChange={(e) => setNotion(e.target.value)} />
+            <div className="sheet-actions">
+              <button className="btn-primary wide" disabled={!notion.trim()} onClick={importNotion}>
+                {C.notionGo}
+              </button>
+              <button className="txt-btn" onClick={() => setNotion(null)}>
+                {C.cancel}
+              </button>
+            </div>
+          </div>
+        </>
+      )}
       {pending && (
         <>
           <div className="scrim" onClick={() => setPending(null)} />
