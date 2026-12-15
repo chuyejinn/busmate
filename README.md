@@ -84,6 +84,8 @@
 ## 실행 방법
 
 준비물: git, Node.js(npm), [uv](https://docs.astral.sh/uv/)(Python 3.12를 받아 준다), make. 처음이면 `./init.sh --check`로 점검한다.
+
+```bash
 # 1) 백엔드 — http://localhost:8000
 cd backend
 uv sync
@@ -97,6 +99,8 @@ npm run dev               # 같은 와이파이의 아이폰에서 보려면: np
 
 # 3) 확인
 make check                # AGENTS.md 100줄, pytest, lint, build
+```
+
 브라우저에서 http://localhost:5173 을 열고 `APP_PASSWORD`로 로그인한다. 설정 › 교재 PDF에서 강의 PDF를 올리거나 노션 페이지를 추가한 뒤 홈에서 "출발하기"를 누르면 계획이 만들어진다.
 
 - 교재·기록·음성 파일은 로컬 `data/`에 저장된다(커밋하지 않음).
