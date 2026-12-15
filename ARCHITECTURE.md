@@ -63,6 +63,7 @@
 │   ├── app/main.py            앱 진입점, 로그인·로그아웃, 교재 경로(/materials 업로드·목록·삭제·검색, /materials/progress 올리기 진행률), 계획(/plans SSE 생성·조회, /plans/prefetch 미리 만들기), 퀴즈 답(/plans/{id}/answers), 정리 카드(/plans/{id}/finish), 오답 노트(/wrong-concepts), 목소리(/voices 미리 듣기, /settings voice_id), mp3(/audio), /auth/login 외 모든 경로 토큰 검사, CORS_ORIGINS(프론트 도메인) 허용
 │   ├── app/db.py              SQLite 연결·스키마 (DB_PATH, 기본 data/busmate.db; plans·prefetches·answers·wrong_concepts·settings 등)
 │   ├── app/materials.py       교재 PDF: 쪽 텍스트 추출·단원 나누기·bge-m3 임베딩·Chroma 저장(8쪽 묶음마다 진행 상태, 메모리)·검색 (data/chroma)
+│   ├── app/notion.py          노션 페이지를 교재로: 하위 페이지까지 글 읽기·단원 나누기·쪽 묶기(DEC-099, 열쇠는 NOTION_TOKEN)
 │   ├── app/constants.py       모델 이름(CLAUDE_MODEL·OPENAI_FALLBACK_MODEL·TTS_MODEL)·VOICES·SSE 문구(VOICE_COPY)
 │   ├── app/tools.py           에이전트 도구(search_materials 이웃 쪽 묶기·get_wrong_concepts·list_units)와 도구·계획 스키마
 │   ├── app/llm.py             LLM 호출 하나로 감싸기: Claude → 실패 시 OpenAI, 거절은 넘어가지 않음
