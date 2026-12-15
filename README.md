@@ -58,13 +58,15 @@
 
 ![아키텍처](doc/images/architecture.png)
 
-- **프론트**: React + Vite PWA (아이폰 Safari 홈 화면 앱 우선) — Vercel에 배포
-- **백엔드**: FastAPI, SQLite(기록), Chroma(교재 검색), PyMuPDF(PDF 페이지 추출) — Railway에 배포, 볼륨 `/data`에 저장
-- **AI**: 계획 에이전트는 `ANTHROPIC_API_KEY`가 있으면 Claude를 쓰고, 없으면 OpenAI(`gpt-5.4-mini`)를 쓴다. 지금 배포본은 OpenAI만 쓴다. 목소리는 OpenAI TTS(`gpt-4o-mini-tts`)다.
-- **교재 검색**: `EMBED_PROVIDER=openai`면 OpenAI 임베딩(`text-embedding-3-small`), 없으면 내 컴퓨터에서 bge-m3를 돌린다. 작은 서버에서는 openai로 둔다(DEC-097).
-- **노션**: 노션 API로 페이지 글을 읽어 PDF와 같은 길로 저장한다. 몇 분 걸릴 수 있어 서버가 뒤에서 읽고 화면에 진행을 보여 준다(DEC-099).
-- **버스 정보**: 국토교통부 TAGO 버스노선·버스위치·버스도착 정보 API. 예상 소요 시간은 주지 않아서, 오늘 버스가 지나온 속도와 내가 탄 기록으로 이동 시간을 맞춘다(DEC-098).
-- **배포**: `main`에 push하면 Vercel과 Railway가 자동으로 새로 배포한다.
+| 부분 | 쓰는 것 | 설명 |
+|---|---|---|
+| 프론트 | React + Vite PWA | 아이폰 Safari 홈 화면 앱 우선. Vercel에 배포 |
+| 백엔드 | FastAPI, SQLite, Chroma, PyMuPDF | 기록 저장, 교재 검색, PDF 페이지 추출. Railway에 배포, 볼륨 `/data`에 저장 |
+| AI | OpenAI `gpt-5.4-mini`, `gpt-4o-mini-tts` | 계획 에이전트는 `ANTHROPIC_API_KEY`가 있으면 Claude, 없으면 OpenAI를 쓴다. 지금 배포본은 OpenAI만 쓴다. 목소리는 OpenAI TTS다 |
+| 교재 검색 | OpenAI 임베딩 `text-embedding-3-small` | `EMBED_PROVIDER=openai`일 때. 없으면 내 컴퓨터에서 bge-m3를 돌린다. 작은 서버에서는 openai로 둔다(DEC-097) |
+| 노션 | 노션 API | 페이지 글을 읽어 PDF와 같은 길로 저장한다. 몇 분 걸릴 수 있어 서버가 뒤에서 읽고 화면에 진행을 보여 준다(DEC-099) |
+| 버스 정보 | 국토교통부 TAGO API | 버스노선·버스위치·버스도착 정보. 예상 소요 시간은 주지 않아서, 오늘 버스가 지나온 속도와 내가 탄 기록으로 이동 시간을 맞춘다(DEC-098) |
+| 배포 | Vercel + Railway | `main`에 push하면 자동으로 새로 배포한다 |
 
 버스 기능은 `DATA_GO_KR_API_KEY`가 있어야 하고, 푸시 알림은 `pywebpush`와 VAPID 키가 있어야 켜진다(DEC-090·091). 없으면 시간 기준과 앱 안 알림으로 동작한다. 노션 가져오기는 `NOTION_TOKEN`(노션 연결의 비밀 값)이 있어야 하고, 그 연결을 추가한 페이지만 읽는다.
 
