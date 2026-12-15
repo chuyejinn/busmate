@@ -24,8 +24,10 @@ def progress(user_id: int) -> dict:
     return _progress.get(user_id, {"state": "idle"})
 
 
-def start(user_id: int, file_name: str) -> None:
-    _progress[user_id] = {"state": "reading", "file_name": file_name, "pages_done": 0, "pages_total": 0}
+def start(user_id: int, file_name: str, kind: str = "pdf") -> None:
+    """kind: pdf(올리는 요청이 끝날 때까지) 또는 notion(뒤에서 돌아 화면을 나갔다 와도 이어 본다)."""
+    extra = {} if kind == "pdf" else {"kind": kind}
+    _progress[user_id] = {"state": "reading", "file_name": file_name, "pages_done": 0, "pages_total": 0, **extra}
 
 
 def finish(user_id: int, state: str, **more) -> None:
@@ -98,7 +100,8 @@ def read_pages(data: bytes, file_name: str) -> tuple[int, list[str], list[tuple[
 
 
 def add(user_id: int, material_id: int, file_name: str, pages: list[tuple[int, str, str]]) -> None:
-    state = {"state": "saving", "file_name": file_name, "pages_done": 0, "pages_total": len(pages)}
+    kind = {k: v for k, v in _progress.get(user_id, {}).items() if k == "kind"}
+    state = {"state": "saving", "file_name": file_name, "pages_done": 0, "pages_total": len(pages), **kind}
     _progress[user_id] = state
     try:
         for i in range(0, len(pages), BATCH):

@@ -76,12 +76,12 @@ export default function Settings({ go, onLogout, quizMode, setQuizMode }) {
     Promise.all([getJson('/settings'), getJson('/stats')])
       .then(([cfg, st]) => setRows((v) => ({ ...v, streak: C.streakValue(studyDaysText(cfg.study_days), st.freezes_left) })))
       .catch(() => {})
-    api('/materials')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((list) => {
-        if (!list) return
+    // 노션을 뒤에서 가져오는 중이면 그렇게 적는다(DEC-099)
+    Promise.all([getJson('/materials'), getJson('/materials/progress')])
+      .then(([list, p]) => {
         const pages = list.reduce((sum, m) => sum + m.pages_total, 0)
-        setRows((r) => ({ ...r, materials: C.materialsValue(list.length, pages) }))
+        const busy = p.kind === 'notion' && (p.state === 'reading' || p.state === 'saving')
+        setRows((r) => ({ ...r, materials: busy ? C.materialsBusy : C.materialsValue(list.length, pages) }))
       })
       .catch(() => {})
   }, [])

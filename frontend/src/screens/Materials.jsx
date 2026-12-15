@@ -52,6 +52,34 @@ export default function Materials({ go }) {
     setBusy(false)
   }
 
+  // 노션 가져오기는 서버가 뒤에서 돈다(DEC-099). 끝날 때까지 진행을 묻고, 끝나면 결과를 보여 준다
+  const followNotion = async () => {
+    setBusy(true)
+    const end = await new Promise((resolve) => {
+      const stop = watchUploadProgress(api, (p) => {
+        if (p.state !== 'reading' && p.state !== 'saving') {
+          stop()
+          resolve(p) // idle이면 서버가 도중에 다시 켜졌다
+        } else setProgress({ ...p, notion: true })
+      })
+    })
+    if (end.state === 'done') {
+      setMessage(end.truncated ? `${C.notionSaved(end.file_name, end.pages_saved)} · ${C.notionTruncated}` : C.notionSaved(end.file_name, end.pages_saved))
+      await load()
+    } else setMessage(C.notionErrors[end.error] || C.notionFailed(end.error || end.state))
+    setProgress(null)
+    setBusy(false)
+  }
+
+  // 가져오는 중에 화면을 나갔다 와도 이어서 보여 준다
+  useEffect(() => {
+    api('/materials/progress')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((p) => p?.kind === 'notion' && (p.state === 'reading' || p.state === 'saving') && followNotion())
+      .catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const importNotion = async () => {
     const link = notion.trim()
     if (!link) return
@@ -62,23 +90,8 @@ export default function Materials({ go }) {
     try {
       const res = await api('/materials/notion', { method: 'POST', body: JSON.stringify({ link }) })
       const r = await res.json().catch(() => ({}))
-      if (!res.ok) setMessage(C.notionErrors[r.detail] || C.notionFailed(typeof r.detail === 'string' ? r.detail : res.status))
-      else {
-        // 하위 페이지까지 읽느라 몇 분 걸릴 수 있어 서버가 뒤에서 돌린다. 끝날 때까지 진행을 묻는다(DEC-099)
-        const end = await new Promise((resolve) => {
-          const stop = watchUploadProgress(api, (p) => {
-            setProgress({ ...p, notion: true })
-            if (p.state !== 'reading' && p.state !== 'saving') { // idle: 서버가 도중에 다시 켜졌다
-              stop()
-              resolve(p)
-            }
-          })
-        })
-        if (end.state === 'done') {
-          setMessage(end.truncated ? `${C.saved(end.pages_saved)} · ${C.notionTruncated}` : C.saved(end.pages_saved))
-          await load()
-        } else setMessage(C.notionErrors[end.error] || C.notionFailed(end.error || end.state))
-      }
+      if (res.ok) return followNotion()
+      setMessage(C.notionErrors[r.detail] || C.notionFailed(typeof r.detail === 'string' ? r.detail : res.status))
     } catch {
       setMessage(C.error)
     }

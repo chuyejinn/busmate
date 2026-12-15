@@ -177,7 +177,7 @@ def import_notion(body: NotionIn):
         _, title = notion.page_title(body.link)  # 열쇠·주소·권한 문제는 바로 알려 준다
     except notion.NotionError as e:
         return JSONResponse({"detail": e.code}, status_code=502 if e.code.startswith("failed") else 400)
-    materials.start(USER_ID, title)
+    materials.start(USER_ID, title, "notion")
 
     def work():
         try:
