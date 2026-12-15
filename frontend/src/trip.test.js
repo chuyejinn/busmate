@@ -81,6 +81,8 @@ describe('듣기 화면 노선 막대·탔어요(SPEC 5.2·5.3)', () => {
     expect(trackingText(null)).toBe('시간 기준')
     expect(trackingText(pos({ tracking: 'bus_api' }))).toBe('내 버스 따라가는 중 · 302번')
     expect(trackingText(pos({ phase: 'waiting' }))).toBe('환승 중 · 시간 기준으로 계산')
+    expect(trackingText(pos({ why: 'not_found' }))).toBe('시간 기준 · 302번 · 내 버스를 찾는 중')
+    expect(trackingText(pos({ why: 'no_ids' }))).toBe('시간 기준 · 302번 · 노선에 버스 정보가 없어요')
   })
   it('막대: 지나온 %, 환승 틈, 이름표, 도착 시각', () => {
     expect(barOf(pos())).toEqual({

@@ -96,6 +96,7 @@ export default function Listen({ go, path, quizMode, setQuizMode }) {
   // 위치: 처음, 30초마다(화면이 켜져 있을 때), 구간이 끝날 때 받는다(SPEC 5.1).
   // 노선 없이 시간만이면 탈 버스가 없으니 듣기를 시작한 때를 탄 시각으로 삼는다
   const refreshPos = useRef(() => {})
+  const replans = useRef(null)
   useEffect(() => {
     refreshPos.current = () =>
       getJson(`/plans/${planId}/position`)
@@ -104,6 +105,12 @@ export default function Listen({ go, path, quizMode, setQuizMode }) {
             await sendJson(`/plans/${planId}/board`, { leg: 0 })
             p = await getJson(`/plans/${planId}/position`)
           }
+          // 달리는 중에 서버가 계획을 다시 맞췄으면(DEC-098) 새 계획을 받는다
+          if (replans.current !== null && p.replans > replans.current) {
+            setNotice(C.replanned)
+            loadPlan(planId).then(setPlan).catch(() => {})
+          }
+          replans.current = p.replans ?? 0
           setPos(p)
           setCandidates(p.candidates)
         })

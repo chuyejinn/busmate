@@ -9,7 +9,7 @@ import math
 from datetime import datetime, timedelta
 
 from app import bus_api, clock, db, push, routes
-from app.constants import ALERT_STOPS, BUS_FAIL_LIMIT, PUSH_COPY, REPLAN_GAP_MINUTES
+from app.constants import ALERT_STOPS, BUS_FAIL_LIMIT, FIND_BUS_MINUTES, PACE_MIN_STOPS, PUSH_COPY, REPLAN_GAP_MINUTES
 
 log = logging.getLogger(__name__)
 POLL_SEC = 55  # 버스 위치는 1분마다 확인한다(SPEC 5.1)
@@ -48,7 +48,7 @@ def _new_state(user_id: int, minutes: int, route_id: int | None) -> dict:
     return {
         "route_name": name, "legs": legs, "leg": 0, "boarded": [], "tracking": "time", "plate": None,
         "candidates": [], "alight_ord": None, "bus_ord": None, "fails": 0, "polled_at": None,
-        "wait_since": None, "arrival": None, "alerted": [],
+        "wait_since": None, "arrival": None, "alerted": [], "why": None, "replans": 0, "replanned_delay": 0, "timed": [],
     }
 
 
@@ -65,30 +65,39 @@ def _to_time(state: dict) -> None:
     state.update(tracking="time", plate=None, candidates=[], bus_ord=None, alight_ord=None, fails=0)
 
 
-def _find_bus(state: dict, leg: dict) -> None:
-    """방금 탄 정류장에 있는 버스를 찾는다. 1대면 바로 따라가고, 2대 이상이면 후보로 두고 번호판을 묻는다."""
+def _find_bus(state: dict, leg: dict, elapsed: float = 0) -> None:
+    """방금 탄 정류장에 있는 버스를 찾는다. 1대면 바로 따라가고, 2대 이상이면 후보로 두고 번호판을 묻는다.
+    못 찾으면 까닭을 why에 남긴다(no_ids 노선에 버스 정보 없음 / api_error 호출 실패 / not_found 그 자리에 버스 없음).
+    탄 뒤 elapsed분이 지나 다시 찾을 때는 그동안 갔을 만큼 앞쪽 정류장까지 본다(DEC-098)."""
     _to_time(state)
+    state["polled_at"] = clock.now().isoformat()
     if not (leg.get("city_code") and leg.get("route_id") and leg.get("board_stop_id")):
+        state["why"] = "no_ids"
         return
     try:
         buses = bus_api.locations(leg["city_code"], leg["route_id"])
     except bus_api.BusApiError as e:
         log.info("버스 위치를 받지 못해 시간 기준으로: %s", e)
+        state["why"] = "api_error"
         return
-    found = [b for b in buses if b["stop_id"] == str(leg["board_stop_id"])]
+    found = [b for b in buses if b["stop_id"] == str(leg["board_stop_id"])] if elapsed < 1 else []
     if not found and leg.get("board_ord") is not None:  # 정보가 30초~1분 늦어 한 정거장 지나 있을 수 있다
-        found = [b for b in buses if b["ord"] in (int(leg["board_ord"]), int(leg["board_ord"]) + 1)]
+        first = int(leg["board_ord"])
+        ahead = 1 + math.ceil(elapsed * leg["stops"] / leg["minutes"])
+        found = [b for b in buses if first <= b["ord"] <= first + ahead]
     if len(found) == 1:
         _follow(state, leg, found[0])
     elif found:
-        state["candidates"] = found
+        state["candidates"], state["why"] = found, None
+    else:
+        state["why"] = "not_found"
 
 
 def _follow(state: dict, leg: dict, bus: dict) -> None:
     board_ord = int(leg["board_ord"]) if leg.get("board_ord") is not None else bus["ord"]
     state.update(
         tracking="bus_api", plate=bus["plate"], candidates=[], bus_ord=bus["ord"],
-        alight_ord=board_ord + leg["stops"], fails=0, polled_at=clock.now().isoformat(),
+        alight_ord=board_ord + leg["stops"], fails=0, polled_at=clock.now().isoformat(), why=None,
     )
 
 
@@ -108,6 +117,23 @@ def _poll(state: dict, leg: dict, now: datetime) -> None:
         log.info("버스 위치 확인 실패 %d번: %s", state["fails"], e)
         if state["fails"] >= BUS_FAIL_LIMIT:
             _to_time(state)
+            state["why"] = "lost"
+
+
+def _pace(state: dict, leg: dict, elapsed: float) -> float:
+    """한 정거장에 걸리는 분. 몇 정거장 지나 보면 오늘 실제로 걸린 속도를 쓴다(막히는 길 반영, DEC-098)."""
+    passed = state["bus_ord"] - (state["alight_ord"] - leg["stops"])
+    return elapsed / passed if passed >= PACE_MIN_STOPS else leg["minutes"] / leg["stops"]
+
+
+def _learn(user_id: int, route_id: int | None, k: int, minutes: float) -> None:
+    """버스를 따라가 실제로 걸린 분을 남긴다. 다음 계획은 이 기록의 평균으로 짠다(routes.learned)."""
+    if route_id:
+        with db.connect() as conn:
+            conn.execute(
+                "INSERT INTO leg_times (user_id, route_id, leg, minutes) VALUES (?, ?, ?, ?)",
+                (user_id, route_id, k, max(1, round(minutes))),
+            )
 
 
 def _segment_at(plan: dict, minutes: float) -> int:
@@ -148,7 +174,7 @@ def board(user_id: int, plan_id: int, leg_index: int | None = None, segment_inde
     delay, replanned = 0, False
     if k == len(state["boarded"]):  # 새로 탄 구간. 이미 탄 구간을 다시 누르면 그대로 둔다
         state["boarded"].append(now.isoformat())
-        state.update(leg=k, wait_since=None, arrival=None)
+        state.update(leg=k, wait_since=None, arrival=None, replanned_delay=0)
         _find_bus(state, legs[k])
         if k > 0:
             since_start = (now - _dt(state["boarded"][0])).total_seconds() / 60
@@ -227,6 +253,7 @@ def position(user_id: int, plan_id: int) -> dict | None:
         "arrive_time": (now + timedelta(minutes=total)).strftime("%H:%M"),
         "candidates": [{"plate_no": b["plate"], "tail": _tail(b["plate"])} for b in state["candidates"]],
         "plate_tail": _tail(state["plate"]) if state["plate"] else None,
+        "why": state.get("why"), "replans": state.get("replans", 0),
     }
     if not state["boarded"] or finished or not active:
         return out
@@ -234,11 +261,19 @@ def position(user_id: int, plan_id: int) -> dict | None:
     elapsed = (now - _dt(state["boarded"][k])).total_seconds() / 60
     if state["tracking"] == "bus_api":
         _poll(state, leg, now)
+    elif (  # 탈 때 버스를 못 찾았으면 처음 몇 분 동안 1분마다 다시 찾는다
+        state.get("why") in ("not_found", "api_error") and not state["candidates"] and elapsed <= FIND_BUS_MINUTES
+        and (now - _dt(state["polled_at"])).total_seconds() >= POLL_SEC
+    ):
+        _find_bus(state, leg, elapsed)
     if state["tracking"] == "bus_api":
         stops_left = max(0, state["alight_ord"] - state["bus_ord"])
-        minutes_left = math.ceil(stops_left * leg["minutes"] / leg["stops"])
+        minutes_left = math.ceil(stops_left * _pace(state, leg, elapsed))
         delay = round(elapsed + minutes_left - leg["minutes"])
         arrived = stops_left == 0
+        if arrived and k not in state.setdefault("timed", []):
+            state["timed"].append(k)
+            _learn(user_id, route_id, k, elapsed)
     else:
         left = max(0.0, leg["minutes"] - elapsed)
         minutes_left = math.ceil(left)
@@ -275,12 +310,21 @@ def position(user_id: int, plan_id: int) -> dict | None:
             )
             push.send(user_id, PUSH_COPY["alight_title"], body, f"alight-{plan_id}-{k}")
     since_start = (now - _dt(state["boarded"][0])).total_seconds() / 60
+    at = _segment_at(plan, since_start)
+    # 달리는 중에 예상과 벌어지면 남은 구간을 다시 맞춘다. 같은 지연으로 되풀이하지 않는다(DEC-098)
+    if phase == "riding" and state["tracking"] == "bus_api" and abs(delay - state.get("replanned_delay", 0)) >= REPLAN_GAP_MINUTES:
+        state["replanned_delay"] = delay
+        ends = sum(s["minutes"] for s in plan["segments"][: at + 1] if s["kind"] != "rest")
+        left = minutes_left + max(0, rest_after) - max(0, ends - since_start)
+        if (replan(user_id, plan_id, round(left), at) or {}).get("changed"):
+            state["replans"] = state.get("replans", 0) + 1
     out.update(
         tracking=state["tracking"], phase=phase, stops_left=stops_left, minutes_left=minutes_left, delay_minutes=delay,
-        progress=max(0, min(100, round(100 * done / total))), segment_index=_segment_at(plan, since_start),
+        progress=max(0, min(100, round(100 * done / total))), segment_index=at,
         boarded_at=_dt(state["boarded"][0]).strftime("%H:%M"),
         arrive_time=(now + timedelta(minutes=minutes_left + max(0, rest_after))).strftime("%H:%M"),
         plate_tail=_tail(state["plate"]) if state["plate"] else None,
+        why=state.get("why"), replans=state.get("replans", 0),
     )
     if json.dumps(state, sort_keys=True) != saved:
         _save(user_id, plan_id, state)

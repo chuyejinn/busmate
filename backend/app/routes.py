@@ -4,7 +4,7 @@ import json
 from datetime import datetime
 
 from app import db
-from app.constants import EVENING_FROM_HOUR, MINUTES_PER_STOP, TRANSFER_WAIT_MINUTES
+from app.constants import EVENING_FROM_HOUR, LEARN_RIDES, MINUTES_PER_STOP, TRANSFER_WAIT_MINUTES
 
 
 def legs_of(stops: list[dict]) -> list[dict]:
@@ -46,10 +46,21 @@ def total_minutes(legs: list[dict]) -> int:
     return sum(leg["minutes"] + leg["wait_minutes"] for leg in legs)
 
 
+def learned(route_id: int, leg: int) -> int | None:
+    """그 구간을 실제로 탄 최근 기록의 평균 분. 기록이 없으면 None(DEC-098)."""
+    with db.connect() as conn:
+        rows = conn.execute(
+            "SELECT minutes FROM leg_times WHERE route_id = ? AND leg = ? ORDER BY id DESC LIMIT ?", (route_id, leg, LEARN_RIDES)
+        ).fetchall()
+    return round(sum(r[0] for r in rows) / len(rows)) if rows else None
+
+
 def _row(row) -> dict:
     route_id, name, type_, direction, stops = row
     stops = json.loads(stops)
     legs = legs_of(stops)
+    for k, leg in enumerate(legs):  # 타 본 구간은 실제로 걸린 시간으로
+        leg["minutes"] = learned(route_id, k) or leg["minutes"]
     return {
         "id": route_id,
         "name": name,
@@ -99,9 +110,11 @@ def update(user_id: int, route_id: int, body: dict) -> dict | None:
             "UPDATE routes SET name = ?, type = ?, direction = ?, stops = ? WHERE id = ? AND user_id = ?",
             (body["name"], body["type"], body["direction"], json.dumps(body["stops"], ensure_ascii=False), route_id, user_id),
         ).rowcount
+        conn.execute("DELETE FROM leg_times WHERE route_id = ? AND user_id = ?", (route_id, user_id))  # 노선을 고치면 다시 배운다
     return get(user_id, route_id) if changed else None
 
 
 def delete(user_id: int, route_id: int) -> bool:
     with db.connect() as conn:
+        conn.execute("DELETE FROM leg_times WHERE route_id = ? AND user_id = ?", (route_id, user_id))
         return bool(conn.execute("DELETE FROM routes WHERE id = ? AND user_id = ?", (route_id, user_id)).rowcount)

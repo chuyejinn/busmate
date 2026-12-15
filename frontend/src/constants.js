@@ -156,6 +156,7 @@ export const VOICE_COPY = {
     done: '오늘 들을 구간을 다 들었어요',
     trackingBus: (text, bus) => (bus ? `${text} · ${bus}번` : text),
     trackingWait: '환승 중 · 시간 기준으로 계산',
+    trackingWhy: { no_ids: '노선에 버스 정보가 없어요', api_error: '버스 정보를 못 받았어요', not_found: '내 버스를 찾는 중', lost: '버스 신호가 끊겼어요' },
     board: '버스에 탔어요',
     boardBus: (bus) => `${bus}번에 탔어요`,
     alightAt: '내릴 곳',

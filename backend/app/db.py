@@ -93,6 +93,15 @@ CREATE TABLE IF NOT EXISTS trips (
     active INTEGER NOT NULL DEFAULT 1,
     state TEXT NOT NULL
 );
+-- 버스를 따라가 실제로 걸린 구간 시간(DEC-098). 다음 계획의 이동 시간에 쓴다
+CREATE TABLE IF NOT EXISTS leg_times (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    route_id INTEGER NOT NULL,
+    leg INTEGER NOT NULL,
+    minutes INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 -- Web Push 구독(SPEC 2.4)
 CREATE TABLE IF NOT EXISTS push_subscriptions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

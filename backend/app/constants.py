@@ -84,6 +84,9 @@ ALERT_STOPS = 2  # 내릴 곳 2정거장 전에 알림
 MINUTES_PER_STOP = 2  # 정류장 수를 모를 때 한 정거장 = 약 2분
 BUS_FAIL_LIMIT = 3  # 버스 위치 호출이 3번 연속 실패하면 시간 기준으로
 REPLAN_GAP_MINUTES = 3  # 예상과 이만큼 벌어지면 남은 구간을 다시 맞춘다
+PACE_MIN_STOPS = 3  # 이만큼 지나면 오늘 실제 속도로 남은 시간을 잰다(DEC-098)
+FIND_BUS_MINUTES = 10  # 탈 때 버스를 못 찾으면 이 시간 동안 다시 찾는다
+LEARN_RIDES = 5  # 노선 시간은 최근 이만큼 탄 기록의 평균으로
 TRANSFER_WAIT_MINUTES = 5  # 환승 대기 기본값
 TIME_ONLY_MINUTES = [20, 40, 60, 90]  # 노선 없이 시간만
 

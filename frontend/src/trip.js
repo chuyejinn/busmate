@@ -74,7 +74,10 @@ export function trackingText(pos) {
   const C = VOICE_COPY.listen
   if (!pos) return C.tracking.time
   if (pos.phase === 'waiting') return C.trackingWait
-  return C.trackingBus(C.tracking[pos.tracking], pos.legs[pos.leg]?.bus_no)
+  const text = C.trackingBus(C.tracking[pos.tracking], pos.legs[pos.leg]?.bus_no)
+  // 시간 기준인 까닭을 덧붙인다(DEC-098). 버스 번호가 없는 '시간만' 계획은 그대로
+  const why = pos.tracking === 'time' && pos.started && pos.legs[pos.leg]?.bus_no && C.trackingWhy[pos.why]
+  return why ? `${text} · ${why}` : text
 }
 
 // 노선 진행 막대(3): 지나온 % · 환승 틈 · 이름표 자리
