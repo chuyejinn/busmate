@@ -51,6 +51,7 @@ class Api:
 def test_page_id_from_link_or_id():
     assert notion.page_id(LINK) == PAGE
     assert notion.page_id("12345678-90ab-cdef-1234-567890abcdef") == PAGE
+    assert notion.page_id(f"https://www.notion.so/{'%EC%A0%95' * 200}-{PAGE}?source=copy_link") == PAGE  # 한글 제목이 든 긴 주소
     with pytest.raises(notion.NotionError) as e:
         notion.page_id("https://www.notion.so/me")
     assert e.value.code == "bad_link"
@@ -108,3 +109,9 @@ def test_very_long_line_is_cut(monkeypatch):
     api.children[PAGE] = [block("code", "x" * 3000)]
     _, _, pages = notion.read_page(PAGE)
     assert len(pages) == 3 and max(len(text) for _, _, text in pages) <= 1200
+
+
+def test_long_korean_link_is_accepted(client, monkeypatch):  # noqa: F811
+    Api(monkeypatch)
+    link = f"https://www.notion.so/{'%EC%A0%95' * 200}-{PAGE}?source=copy_link"
+    assert len(link) > 500 and client.post("/materials/notion", json={"link": link}).status_code == 200

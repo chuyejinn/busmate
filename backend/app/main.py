@@ -157,7 +157,7 @@ def _store_material(file_name: str, pages_total: int, units: list[str], pages: l
 
 
 class NotionIn(BaseModel):
-    link: str = Field(min_length=1, max_length=500)
+    link: str = Field(min_length=1, max_length=4000)  # 한글 제목이 든 주소는 아주 길다
 
 
 @app.post("/materials/notion")

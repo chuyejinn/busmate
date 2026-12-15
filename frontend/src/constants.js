@@ -344,7 +344,7 @@ export const VOICE_COPY = {
     overwrite: '덮어쓰기',
     cancel: '취소',
     notPdf: 'PDF 파일을 열 수 없어요. 다른 파일을 골라 주세요',
-    notion: '노션에서 가져오기',
+    notion: '노션 추가하기',
     notionTitle: '노션 페이지 가져오기',
     notionDesc: '페이지 주소를 붙여 넣어요. 같은 페이지를 다시 가져오면 새 내용으로 바뀌어요',
     notionPlaceholder: 'https://www.notion.so/...',

@@ -66,7 +66,7 @@ export default function Materials({ go }) {
       if (res.ok) {
         setMessage(C.saved(r.pages_saved))
         await load()
-      } else setMessage(C.notionErrors[r.detail] || C.notionFailed(r.detail || res.status))
+      } else setMessage(C.notionErrors[r.detail] || C.notionFailed(typeof r.detail === 'string' ? r.detail : res.status))
     } catch {
       setMessage(C.error)
     }
@@ -152,7 +152,7 @@ export default function Materials({ go }) {
         <button className="btn-primary wide" disabled={busy} onClick={() => input.current.click()}>
           {busy ? C.uploading : C.add}
         </button>
-        <button className="txt-btn" disabled={busy} onClick={() => setNotion('')}>
+        <button className="btn-primary line wide" disabled={busy} onClick={() => setNotion('')}>
           {C.notion}
         </button>
       </div>

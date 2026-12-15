@@ -57,6 +57,7 @@ b { font-weight: 600; }
 .btn-primary:active { transform: scale(0.97); }
 .btn-primary:disabled { opacity: 0.35; cursor: default; }
 .btn-primary.wide { width: 100%; }
+.btn-primary.line { background: none; border: 1.5px solid var(--line-border); color: var(--text-primary); }
 .bottom-stack { position: absolute; left: var(--screen-x); right: var(--screen-x); bottom: 28px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .txt-btn { font-size: 14px; color: var(--text-tertiary); }
 
@@ -264,7 +265,7 @@ b { font-weight: 600; }
 /* 9 설정 › 교재 PDF */
 .scroll.over-cta { bottom: 112px; }
 .scroll.over-cta.up { bottom: 168px; } /* 교재 올리는 중 진행 한 줄·막대만큼 더 (task20) */
-.scroll.over-cta.more { bottom: 146px; } .scroll.over-cta.more.up { bottom: 202px; } /* 아래 버튼이 두 줄일 때(DEC-099) */
+.scroll.over-cta.more { bottom: 184px; } .scroll.over-cta.more.up { bottom: 240px; } /* 아래 버튼이 두 줄일 때(DEC-099) */
 .up-prog { width: 100%; }
 .up-text { font-size: 13px; color: var(--text-secondary); }
 .up-prog .mk-prog { margin-top: 8px; }
