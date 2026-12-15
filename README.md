@@ -9,6 +9,7 @@
 
 ![홈, 귀 모드 듣기, 눈 모드 듣기](doc/images/screens-1.png)
 ![눈 모드 퀴즈, 이번 주 기록, 설정](doc/images/screens-2.png)
+![교재, 노션 추가하기, 오답 노트](doc/images/screens-3.png)
 
 ## 왜 만들었나
 
