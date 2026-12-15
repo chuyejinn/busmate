@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import re
 import secrets
@@ -167,13 +168,17 @@ def import_notion(body: NotionIn):
         title, units, pages = notion.read_page(body.link)
     except notion.NotionError as e:
         materials.finish(USER_ID, "failed")
-        return JSONResponse({"detail": e.code}, status_code=502 if e.code == "failed" else 400)
+        return JSONResponse({"detail": e.code}, status_code=502 if e.code.startswith("failed") else 400)
     if not pages:
         materials.finish(USER_ID, "failed")
         return JSONResponse({"detail": "empty"}, status_code=400)
     with db.connect() as conn:
         found = conn.execute("SELECT id FROM materials WHERE user_id = ? AND file_name = ?", (USER_ID, title)).fetchone()
-    return _store_material(title, len(pages), units, pages, found)
+    try:
+        return _store_material(title, len(pages), units, pages, found)
+    except Exception as e:  # 저장(임베딩) 실패도 까닭을 화면에 보여 준다
+        logging.getLogger(__name__).exception("노션 교재 저장 실패")
+        return JSONResponse({"detail": f"failed:save:{type(e).__name__}"}, status_code=502)
 
 
 @app.get("/materials")

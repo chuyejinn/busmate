@@ -37,7 +37,8 @@ class Api:
         api = self
 
         class Res:
-            status_code = api.status
+            status_code = api.status.pop(0) if isinstance(api.status, list) else api.status
+            headers = {"Retry-After": "0"}
 
             def json(self):
                 if "/pages/" in url:
@@ -90,3 +91,20 @@ def test_import_errors(client, monkeypatch):  # noqa: F811
     res = client.post("/materials/notion", json={"link": LINK})
     assert (res.status_code, res.json()) == (400, {"detail": "no_token"})
     assert client.get("/materials").json() == []
+
+
+def test_rate_limit_waits_and_retries_and_other_failures_say_why(client, monkeypatch):  # noqa: F811
+    Api(monkeypatch, status=[429, 200, 429, 200, 200])
+    assert client.post("/materials/notion", json={"link": LINK}).status_code == 200
+    Api(monkeypatch, status=401)
+    assert client.post("/materials/notion", json={"link": LINK}).json() == {"detail": "bad_token"}
+    Api(monkeypatch, status=400)
+    res = client.post("/materials/notion", json={"link": LINK})
+    assert (res.status_code, res.json()["detail"]) == (502, "failed:400:")
+
+
+def test_very_long_line_is_cut(monkeypatch):
+    api = Api(monkeypatch)
+    api.children[PAGE] = [block("code", "x" * 3000)]
+    _, _, pages = notion.read_page(PAGE)
+    assert len(pages) == 3 and max(len(text) for _, _, text in pages) <= 1200

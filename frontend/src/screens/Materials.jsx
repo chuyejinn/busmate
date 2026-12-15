@@ -66,7 +66,7 @@ export default function Materials({ go }) {
       if (res.ok) {
         setMessage(C.saved(r.pages_saved))
         await load()
-      } else setMessage(C.notionErrors[r.detail] || C.error)
+      } else setMessage(C.notionErrors[r.detail] || C.notionFailed(r.detail || res.status))
     } catch {
       setMessage(C.error)
     }

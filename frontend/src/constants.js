@@ -354,7 +354,9 @@ export const VOICE_COPY = {
       bad_link: '노션 페이지 주소가 아니에요. 주소를 다시 확인해 주세요',
       no_access: '페이지를 열 수 없어요. 노션 페이지의 연결에 BUSMATE를 추가해 주세요',
       empty: '페이지에 읽을 글이 없어요',
+      bad_token: '노션 열쇠가 맞지 않아요. Railway의 NOTION_TOKEN을 다시 확인해 주세요',
     },
+    notionFailed: (why) => `노션에서 가져오지 못했어요 (${why})`,
     error: '서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요',
   },
   login: {

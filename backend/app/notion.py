@@ -3,6 +3,7 @@
 
 import os
 import re
+import time
 
 import httpx
 
@@ -10,12 +11,14 @@ from app.constants import NOTION_CHUNK_CHARS, NOTION_MAX_BLOCKS, NOTION_VERSION
 
 BASE = "https://api.notion.com/v1"
 TIMEOUT = 15.0
+TRIES = 5  # 노션이 "잠깐만요"(429)나 서버 오류를 주면 기다렸다 다시 묻는다
 DEPTH = 3  # 접힌 글(토글·들여쓰기)은 이 깊이까지 읽는다
 HEADINGS = ("heading_1", "heading_2")  # 이 제목마다 단원을 나눈다
 
 
 class NotionError(Exception):
-    """code: no_token(열쇠 없음) · bad_link(주소에서 페이지를 못 찾음) · no_access(연결을 초대하지 않았거나 없는 페이지) · failed"""
+    """code: no_token(열쇠 없음) · bad_token(열쇠가 틀림) · bad_link(주소에서 페이지를 못 찾음)
+    · no_access(연결을 초대하지 않았거나 없는 페이지) · failed:<까닭>(그 밖의 실패)"""
 
     def __init__(self, code: str):
         super().__init__(code)
@@ -36,18 +39,29 @@ def _get(path: str, **params) -> dict:
     token = os.getenv("NOTION_TOKEN", "")
     if not token:
         raise NotionError("no_token")
-    try:
-        res = httpx.get(
-            f"{BASE}/{path}", params=params, timeout=TIMEOUT,
-            headers={"Authorization": f"Bearer {token}", "Notion-Version": NOTION_VERSION},
-        )
-    except httpx.HTTPError as e:
-        raise NotionError("failed") from e
-    if res.status_code in (400, 403, 404):
+    for attempt in range(TRIES):
+        try:
+            res = httpx.get(
+                f"{BASE}/{path}", params=params, timeout=TIMEOUT,
+                headers={"Authorization": f"Bearer {token}", "Notion-Version": NOTION_VERSION},
+            )
+        except httpx.HTTPError as e:
+            raise NotionError("failed:network") from e
+        if res.status_code == 200:
+            return res.json()
+        if res.status_code in (429, 500, 502, 503, 504) and attempt < TRIES - 1:
+            time.sleep(min(10.0, float(res.headers.get("Retry-After") or 1 + attempt)))
+            continue
+        break
+    if res.status_code == 401:
+        raise NotionError("bad_token")
+    if res.status_code in (403, 404):
         raise NotionError("no_access")
-    if res.status_code != 200:
-        raise NotionError("failed")
-    return res.json()
+    try:
+        code = res.json().get("code", "")
+    except ValueError:
+        code = ""
+    raise NotionError(f"failed:{res.status_code}:{code}")
 
 
 def _text(rich: list[dict]) -> str:
@@ -67,8 +81,9 @@ def _blocks(block_id: str, depth: int, count: list[int]):
             text = _text(body.get("rich_text")) if isinstance(body, dict) else ""
             if kind == "table_row":
                 text = " | ".join(_text(cell) for cell in body.get("cells", []))
-            if text.strip():
-                yield kind, text.strip()
+            text = text.strip()
+            for i in range(0, len(text), NOTION_CHUNK_CHARS):  # 아주 긴 한 줄(코드 등)은 잘라서 넘긴다
+                yield kind, text[i : i + NOTION_CHUNK_CHARS]
             if b.get("has_children") and kind != "child_page" and depth < DEPTH:
                 yield from _blocks(b["id"], depth + 1, count)
         cursor = data.get("next_cursor")
