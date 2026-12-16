@@ -3,8 +3,7 @@ import { VOICE_COPY } from '../constants'
 import { getJson } from '../api'
 import { effect } from '../media'
 import { missionLine } from '../trip'
-import { readPosition } from '../player'
-import { leftQuizIds } from '../quiz'
+import { heardIndex, leftQuizIds } from '../quiz'
 import Icon from '../components/Icon'
 import TabBar from '../components/TabBar'
 
@@ -16,6 +15,7 @@ export default function Missions({ go }) {
   const [data, setData] = useState(undefined) // {missions, pos} | null(오늘 이동 없음)
   const [failed, setFailed] = useState(false)
   const doneBefore = useRef(null)
+  const [notice, setNotice] = useState(null) // 누른 미션을 지금 할 수 없을 때 까닭
 
   useEffect(() => {
     let stopped = false
@@ -45,21 +45,24 @@ export default function Missions({ go }) {
   // 남은 미션을 누르면 하던 곳(듣기 화면)으로 간다. 퀴즈 차례면 거기서 퀴즈로 이어진다. 체크는 여전히 자동이다(DEC-100)
   // 퀴즈 미션은 지나온 구간에 안 푼 문제가 있으면 그 문제만 다시 낸다(DEC-101)
   const toTrip = () => go(`/trip/${data.missions.plan_id}`)
-  const open =
-    pos && pos.phase !== 'done'
-      ? (m) => {
-          const id = data.missions.plan_id
-          if (m.kind !== 'quiz') return toTrip()
-          return getJson(`/plans/${id}`)
-            .then((p) => (leftQuizIds(p, readPosition(localStorage, String(id), p.segments).index).length ? go(`/trip/${id}/quiz/left`) : toTrip()))
-            .catch(toTrip)
-        }
-      : undefined
+  // 이동이 끝난 뒤에도 안 푼 퀴즈는 다시 풀 수 있다. 나머지 미션은 끝난 뒤에는 할 수 없어 까닭을 알려 준다
+  const over = pos?.phase === 'done'
+  const open = (m) => {
+    const id = data.missions.plan_id
+    if (m.kind !== 'quiz') return over ? setNotice(C.overNote) : toTrip()
+    return getJson(`/plans/${id}`)
+      .then((p) => {
+        if (leftQuizIds(p, heardIndex(localStorage, String(id), p)).length) go(`/trip/${id}/quiz/left`)
+        else if (over) setNotice(C.noLeftQuiz)
+        else toTrip()
+      })
+      .catch(() => (over ? setNotice(C.loadError) : toTrip()))
+  }
   const missionList = (list) =>
     list?.length > 0 && (
       <ul className="m-ms">
         {list.map((m) => (
-          <li key={m.text} className={m.done ? 'ms done' : 'ms'} onClick={m.done || !open ? undefined : () => open(m)}>
+          <li key={m.text} className={m.done ? 'ms done' : 'ms tap'} onClick={m.done ? undefined : () => open(m)}>
             <span className="cb" aria-hidden="true">
               {m.done && <Icon name="check" size={14} strokeWidth={2.4} />}
             </span>
@@ -88,6 +91,7 @@ export default function Missions({ go }) {
               <p className="desc-14 mt-4">
                 {pos.route_name ? C.subRoute(pos.route_name, pos.boarded_at ?? VOICE_COPY.home.now, pos.arrive_time) : C.sub}
               </p>
+              {notice && <p className="desc-14 mt-16 coral">{notice}</p>}
               <div className="mline">
                 {rows.map((r, i) =>
                   r.type === 'stop' ? (

@@ -1,5 +1,5 @@
 // 퀴즈 화면(4, 5)의 순수 로직. 화면·오디오 없이 vitest로 테스트한다(DEC-052).
-import { PLAYABLE } from './player'
+import { PLAYABLE, readPosition } from './player'
 
 export const EAR_SIDES = ['O', 'X'] // 왼쪽 = O(2지선다 1번), 오른쪽 = X(2번)(SPEC 6.1)
 export const HINT_LIMIT = 3 // 답하는 방법 안내는 처음 퀴즈 3번까지만(SPEC 6.3)
@@ -69,6 +69,9 @@ export function leftQuizIds(plan, index) {
   const passed = plan.segments.flatMap((s, i) => (s.kind === 'quiz' && (index < 0 || i < index) ? (s.quiz_ids ?? []) : []))
   return (plan.unanswered ?? []).filter((id) => passed.includes(id))
 }
+
+// leftQuizIds에 줄 위치: 이동이 끝났으면(정리 카드가 있으면) 끝까지 간 것으로 본다
+export const heardIndex = (storage, planId, plan) => (plan.summary ? -1 : readPosition(storage, planId, plan.segments).index)
 
 export function saveQuizAt(storage, planId, seg, n) {
   storage.setItem(quizKey(planId), JSON.stringify({ seg, n }))

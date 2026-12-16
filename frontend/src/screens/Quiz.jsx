@@ -4,10 +4,11 @@ import { APP_NAME, VOICE_COPY } from '../constants'
 import { api, getJson } from '../api'
 import Icon from '../components/Icon'
 import { clipAudio, effect, fetchAudio, sharedAudio } from '../media'
-import { readPosition, readRate, saveHeardAll, savePosition } from '../player'
+import { readRate, saveHeardAll, savePosition } from '../player'
 import {
   EAR_SIDES,
   canAnswer,
+  heardIndex,
   leftQuizIds,
   correctAnswer,
   countHint,
@@ -217,7 +218,7 @@ export default function Quiz({ go, path, quizMode, setQuizMode }) {
     api(`/plans/${planId}`)
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
       .then((p) => {
-        if (left) p.left = leftQuizIds(p, readPosition(localStorage, planId, p.segments).index)
+        if (left) p.left = leftQuizIds(p, heardIndex(localStorage, planId, p))
         setPlan(p)
         open(p, left ? { seg: -1, n: 0 } : readQuizAt(localStorage, planId, p.segments))
       })

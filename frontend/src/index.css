@@ -342,6 +342,7 @@ b { font-weight: 600; }
 .st-c.coral { border-color: var(--accent-coral); }
 .here { margin-left: auto; background: var(--accent-coral-14); color: var(--accent-coral); font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: var(--radius-pill); }
 .ms { display: flex; align-items: center; gap: 12px; font-size: 15px; }
+.ms.tap { cursor: pointer; } /* iOS는 cursor: pointer가 있어야 li의 터치를 클릭으로 보낸다 */
 .cb { width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--line-border); display: flex; align-items: center; justify-content: center; flex: none; }
 .ms.done .cb { background: var(--accent-coral); border-color: var(--accent-coral); color: var(--bg-charcoal); }
 .ms.done .ms-t { text-decoration: line-through; color: var(--text-disabled); }

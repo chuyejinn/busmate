@@ -240,6 +240,8 @@ export const VOICE_COPY = {
     loadError: '미션을 불러오지 못했어요',
     here: '지금 여기',
     toListen: '듣기 화면으로',
+    overNote: '오늘 이동이 끝나서 이 미션은 더 할 수 없어요',
+    noLeftQuiz: '다시 풀 문제가 없어요',
     start: '출발',
     arrive: '도착',
     boarded: (time) => `${time} 탑승`,
