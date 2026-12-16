@@ -283,6 +283,7 @@ def get_plan(plan_id: int):
     out = {"plan_id": plan_id, **json.loads(plan), "llm_provider": provider, "generated_sec": generated_sec}
     for i, ids in quiz.quiz_groups(out["segments"], len(out["quiz"])).items():
         out["segments"][i]["quiz_ids"] = ids  # 이 퀴즈 구간에서 낼 문제(DEC-064)
+    out["unanswered"] = quiz.unanswered(USER_ID, plan_id, len(out["quiz"]))  # 건너뛰었거나 아직 안 푼 문제(DEC-101)
     if summary:
         out["summary"] = json.loads(summary)
     return out

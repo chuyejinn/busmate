@@ -3,6 +3,8 @@ import { VOICE_COPY } from '../constants'
 import { getJson } from '../api'
 import { effect } from '../media'
 import { missionLine } from '../trip'
+import { readPosition } from '../player'
+import { leftQuizIds } from '../quiz'
 import Icon from '../components/Icon'
 import TabBar from '../components/TabBar'
 
@@ -41,12 +43,23 @@ export default function Missions({ go }) {
   const rows = data ? missionLine(data.pos, data.missions) : []
   const pos = data?.pos
   // 남은 미션을 누르면 하던 곳(듣기 화면)으로 간다. 퀴즈 차례면 거기서 퀴즈로 이어진다. 체크는 여전히 자동이다(DEC-100)
-  const open = pos && pos.phase !== 'done' ? () => go(`/trip/${data.missions.plan_id}`) : undefined
+  // 퀴즈 미션은 지나온 구간에 안 푼 문제가 있으면 그 문제만 다시 낸다(DEC-101)
+  const toTrip = () => go(`/trip/${data.missions.plan_id}`)
+  const open =
+    pos && pos.phase !== 'done'
+      ? (m) => {
+          const id = data.missions.plan_id
+          if (m.kind !== 'quiz') return toTrip()
+          return getJson(`/plans/${id}`)
+            .then((p) => (leftQuizIds(p, readPosition(localStorage, String(id), p.segments).index).length ? go(`/trip/${id}/quiz/left`) : toTrip()))
+            .catch(toTrip)
+        }
+      : undefined
   const missionList = (list) =>
     list?.length > 0 && (
       <ul className="m-ms">
         {list.map((m) => (
-          <li key={m.text} className={m.done ? 'ms done' : 'ms'} onClick={m.done ? undefined : open}>
+          <li key={m.text} className={m.done ? 'ms done' : 'ms'} onClick={m.done || !open ? undefined : () => open(m)}>
             <span className="cb" aria-hidden="true">
               {m.done && <Icon name="check" size={14} strokeWidth={2.4} />}
             </span>
@@ -104,7 +117,7 @@ export default function Missions({ go }) {
                 )}
               </div>
               {pos.phase !== 'done' && (
-                <button className="btn-primary line wide mt-16" onClick={open}>
+                <button className="btn-primary line wide mt-16" onClick={toTrip}>
                   {C.toListen}
                 </button>
               )}

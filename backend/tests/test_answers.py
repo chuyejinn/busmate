@@ -108,6 +108,14 @@ def test_null_answer_is_skip_not_wrong(client, quiz_plan):  # noqa: F811
     assert wrong_names() == []  # 건너뜀은 오답 노트에 넣지 않는다(DEC-025)
 
 
+def test_plan_lists_unanswered_quiz_for_retry(client, quiz_plan):  # noqa: F811
+    # 건너뛴 문제는 안 푼 것으로 남고, 답하면 빠진다(DEC-101)
+    answer(client, quiz_plan, 0, "ear", None)
+    assert client.get(f"/plans/{quiz_plan}").json()["unanswered"] == [0, 1]
+    answer(client, quiz_plan, 0, "ear", "O")
+    assert client.get(f"/plans/{quiz_plan}").json()["unanswered"] == [1]
+
+
 @pytest.mark.parametrize("input_", ["lock_screen", "earbud", "tap", "shortcut", "voice"])
 def test_input_method_is_stored(client, quiz_plan, input_):  # noqa: F811
     assert answer(client, quiz_plan, 0, "ear", "X", input_).status_code == 200

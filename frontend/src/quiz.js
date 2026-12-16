@@ -64,6 +64,12 @@ export function nextStop(segments, from) {
   return { done: true }
 }
 
+// 지나온 퀴즈 구간에서 답하지 않은(건너뛴) 문제 번호(DEC-101). index는 지금 들을 구간, 끝까지 들었으면 -1
+export function leftQuizIds(plan, index) {
+  const passed = plan.segments.flatMap((s, i) => (s.kind === 'quiz' && (index < 0 || i < index) ? (s.quiz_ids ?? []) : []))
+  return (plan.unanswered ?? []).filter((id) => passed.includes(id))
+}
+
 export function saveQuizAt(storage, planId, seg, n) {
   storage.setItem(quizKey(planId), JSON.stringify({ seg, n }))
 }

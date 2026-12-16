@@ -26,7 +26,7 @@ const ROUTES = [
   [/^\/plan\/making$/, PlanMaking],
   [/^\/plan\/[^/]+$/, PlanReview],
   [/^\/trip\/[^/]+$/, Listen],
-  [/^\/trip\/[^/]+\/quiz$/, Quiz],
+  [/^\/trip\/[^/]+\/quiz(\/left)?$/, Quiz], // /left: 건너뛴 문제만 다시(DEC-101)
   [/^\/summary\/[^/]+$/, Summary],
   [/^\/missions$/, Missions],
   [/^\/wrong$/, WrongNotes],

@@ -46,6 +46,18 @@ def valid_answer(mode: str, answer) -> bool:
     return isinstance(answer, int) and 0 <= answer <= 3
 
 
+def unanswered(user_id: int, plan_id: int, quiz_count: int) -> list[int]:
+    """답한 적이 없는 문제 번호. 건너뜀(correct NULL)은 답한 것으로 치지 않는다(DEC-101)."""
+    with db.connect() as conn:
+        done = {
+            row[0]
+            for row in conn.execute(
+                "SELECT DISTINCT quiz_id FROM answers WHERE user_id = ? AND plan_id = ? AND correct IS NOT NULL", (user_id, plan_id)
+            )
+        }
+    return [i for i in range(quiz_count) if i not in done]
+
+
 def record(user_id: int, plan_id: int, quiz_id: int, item: dict, mode: str, answer, input_: str) -> dict:
     """채점해 기록하고 오답이면 오답 개념에 넣는다. answer None은 건너뜀(오답 아님, DEC-025)."""
     right = _correct_answer(item, mode)

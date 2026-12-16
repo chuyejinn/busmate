@@ -9,7 +9,8 @@ from app.constants import MISSION_COPY, MISSION_RIGHT_PERCENT, TIRED_CONCEPTS
 
 
 def of_plan(user_id: int, plan_id: int) -> dict | None:
-    """계획 하나의 미션: {plan_id, done, total, items: [{at, text, done}]}. at은 버스 구간 번호, "transfer", "arrive"."""
+    """계획 하나의 미션: {plan_id, done, total, items: [{at, text, done, kind?}]}. at은 버스 구간 번호, "transfer", "arrive".
+    kind "quiz"는 퀴즈 미션: 앱이 누르면 안 푼 문제를 다시 낸다(DEC-101)."""
     with db.connect() as conn:
         row = conn.execute(
             "SELECT plan, summary, minutes, route_id FROM plans WHERE id = ? AND user_id = ?", (plan_id, user_id)
@@ -32,8 +33,8 @@ def of_plan(user_id: int, plan_id: int) -> dict | None:
     else:
         if n:
             need = max(1, math.ceil(n * MISSION_RIGHT_PERCENT / 100))
-            items.append({"at": 0, "text": MISSION_COPY["quiz_all"](n), "done": answered >= n})
-            items.append({"at": last, "text": MISSION_COPY["quiz_right"](n, need), "done": correct >= need})
+            items.append({"at": 0, "kind": "quiz", "text": MISSION_COPY["quiz_all"](n), "done": answered >= n})
+            items.append({"at": last, "kind": "quiz", "text": MISSION_COPY["quiz_right"](n, need), "done": correct >= need})
         items.append({"at": last, "text": MISSION_COPY["listen_all"], "done": listened})
     if last > 0:
         boarded = len(state["boarded"]) if state else 0

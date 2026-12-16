@@ -3,6 +3,7 @@ import {
   EAR_SIDES,
   HINT_LIMIT,
   canAnswer,
+  leftQuizIds,
   correctAnswer,
   grade,
   markedRight,
@@ -200,5 +201,19 @@ describe('정답 칸 "정답" 표시(SPEC 6.3, DESIGN 4·5)', () => {
   })
   it('답하기 전에는 어디에도 표시하지 않는다', () => {
     expect(marked(TWO, 'ear', EAR_SIDES, false)).toEqual([])
+  })
+})
+
+describe('leftQuizIds (DEC-101)', () => {
+  const plan = {
+    segments: [{ kind: 'listen' }, { kind: 'quiz', quiz_ids: [0, 1] }, { kind: 'listen' }, { kind: 'quiz', quiz_ids: [2] }],
+    unanswered: [1, 2],
+  }
+  it('지나온 퀴즈 구간에서 안 푼 문제만 고른다', () => {
+    expect(leftQuizIds(plan, 2)).toEqual([1])
+    expect(leftQuizIds(plan, 0)).toEqual([])
+  })
+  it('끝까지 들었으면 안 푼 문제 모두', () => {
+    expect(leftQuizIds(plan, -1)).toEqual([1, 2])
   })
 })

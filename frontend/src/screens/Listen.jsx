@@ -181,6 +181,7 @@ export default function Listen({ go, path, quizMode, setQuizMode }) {
   }
 
   const advance = () => {
+    if (!(latest.current.index >= 0)) return // 다 들은 뒤(또는 아직 열기 전)에 온 끝남 신호는 버린다. 처음부터 다시 틀지 않는다(DEC-100)
     const next = nextStop(latest.current.plan.segments, latest.current.index)
     refreshPos.current()
     if (next.quiz !== undefined) {
@@ -289,7 +290,7 @@ export default function Listen({ go, path, quizMode, setQuizMode }) {
   const onPause = () => {
     setPlaying(false)
     const audio = audioRef.current
-    if (!want.current || audio.ended || switching.current) return
+    if (!want.current || audio.ended || switching.current || !(latest.current.index >= 0)) return // 다 들은 뒤에는 저장한 "끝" 표시를 덮지 않는다
     // 사용자가 멈추지 않았는데 멈춤 = 통화·다른 앱 오디오 등 외부 끊김(SPEC 5.4)
     savePosition(localStorage, planId, latest.current.index, audio.currentTime)
     setInterrupted(true)

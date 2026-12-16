@@ -4,10 +4,11 @@ import { APP_NAME, VOICE_COPY } from '../constants'
 import { api, getJson } from '../api'
 import Icon from '../components/Icon'
 import { clipAudio, effect, fetchAudio, sharedAudio } from '../media'
-import { readRate, saveHeardAll, savePosition } from '../player'
+import { readPosition, readRate, saveHeardAll, savePosition } from '../player'
 import {
   EAR_SIDES,
   canAnswer,
+  leftQuizIds,
   correctAnswer,
   countHint,
   grade,
@@ -146,6 +147,7 @@ function wrongText(item, mode) {
 
 export default function Quiz({ go, path, quizMode, setQuizMode }) {
   const planId = path.split('/')[2]
+  const left = path.endsWith('/left') // 미션에서 들어온 "안 푼 문제만 다시"(DEC-101). 구간 대신 그 문제들만 낸다
   const [plan, setPlan] = useState(null)
   const [failed, setFailed] = useState(false)
   const [at, setAt] = useState(null) // {seg: 퀴즈 구간, n: 그 구간에서 몇 번째 문제}
@@ -158,16 +160,17 @@ export default function Quiz({ go, path, quizMode, setQuizMode }) {
   const latest = useRef({})
   const slot = useRef(null) // 이어폰에게 지금 묻는 자리('O'/'X'). 묻는 중이 아니면 null
 
-  const ids = plan && at && at.seg >= 0 ? (plan.segments[at.seg].quiz_ids ?? []) : []
+  const idsOf = (p, seg) => (left ? p.left : seg >= 0 ? (p.segments[seg].quiz_ids ?? []) : [])
+  const ids = plan && at ? idsOf(plan, at.seg) : []
   const quizId = at ? ids[at.n] : undefined
   const item = quizId === undefined ? null : plan.quiz[quizId]
 
   // 문제 열기. 구간 문제를 다 풀었으면 이어지는 퀴즈 구간, 아니면 다음 들을 구간으로 돌아간다
   const open = (p, a) => {
     turn += 1
-    const groupIds = a.seg >= 0 ? (p.segments[a.seg].quiz_ids ?? []) : []
+    const groupIds = idsOf(p, a.seg)
     if (a.n < groupIds.length) {
-      saveQuizAt(localStorage, planId, a.seg, a.n)
+      if (!left) saveQuizAt(localStorage, planId, a.seg, a.n)
       setAt(a)
       setMode(latest.current.quizMode)
       setSt(quizStart(bedCut(sharedAudio(), ownPause))) // 해설·건너뜀 중 끊겼으면 끊김 상태로(건너뜀 기록 방지)
@@ -175,6 +178,11 @@ export default function Quiz({ go, path, quizMode, setQuizMode }) {
       setSaveFailed(false)
       setHint(showHint(localStorage))
       countHint(localStorage)
+      return
+    }
+    if (left) {
+      stopAll()
+      go('/missions')
       return
     }
     const next = a.seg >= 0 ? nextStop(p.segments, a.seg) : { listen: -1 }
@@ -209,8 +217,9 @@ export default function Quiz({ go, path, quizMode, setQuizMode }) {
     api(`/plans/${planId}`)
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
       .then((p) => {
+        if (left) p.left = leftQuizIds(p, readPosition(localStorage, planId, p.segments).index)
         setPlan(p)
-        open(p, readQuizAt(localStorage, planId, p.segments))
+        open(p, left ? { seg: -1, n: 0 } : readQuizAt(localStorage, planId, p.segments))
       })
       .catch(() => setFailed(true))
     return () => {
