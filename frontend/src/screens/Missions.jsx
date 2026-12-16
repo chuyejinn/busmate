@@ -101,6 +101,11 @@ export default function Missions({ go }) {
                   ),
                 )}
               </div>
+              {pos.phase !== 'done' && (
+                <button className="btn-primary line wide mt-16" onClick={() => go(`/trip/${data.missions.plan_id}`)}>
+                  {C.toListen}
+                </button>
+              )}
             </>
           )}
         </div>

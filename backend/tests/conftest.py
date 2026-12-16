@@ -20,6 +20,8 @@ def wait_background_fill(monkeypatch):
     그러지 않으면 남은 스레드가 저장소 data/의 DB에 쓸 수 있다.
     테스트마다 임시 DB라 계획 번호가 겹치므로 실패 기록도 비운다."""
     plans._failed.clear()
+    plans._written.clear()
+    monkeypatch.setattr(plans, "FILL_RETRY_SEC", 0)
     yield
     end = time.monotonic() + 10
     while (plans._filling or prefetch._building) and time.monotonic() < end:

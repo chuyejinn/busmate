@@ -14,6 +14,8 @@ from app import clock, db, llm, materials, quiz, routes, tools, tts
 from app.constants import (
     CHARS_PER_MINUTE,
     EVENING_FROM_HOUR,
+    FILL_RETRY_SEC,
+    FILL_TRIES,
     FIRST_LISTEN_MINUTES,
     MODE_NAMES,
     MODE_SPLITS,
@@ -607,7 +609,8 @@ PLAYABLE = ("listen", "summary")  # 음성으로 듣는 구간. 퀴즈 구간은
 QUIZ_PARTS = ("ear", "eye", "explanation")
 SOURCE = re.compile(r"(.+) (\d+)(?:–(\d+))?쪽")  # tools.source_label 형식: 'cnn.pdf 47–48쪽'
 _filling: set[int] = set()  # 지금 만드는 계획
-_failed: dict[int, set[tuple]] = {}  # 계획마다 실패한 구간·퀴즈 음성. 앱이 다시 받아도 다시 부르지 않는다(비용)
+_failed: dict[int, dict[tuple, int]] = {}  # 계획마다 구간·퀴즈 음성이 실패한 횟수. FILL_TRIES번까지만 다시 만든다(비용, DEC-100)
+_written: set[tuple[int, int]] = set()  # 전체 글을 이미 쓴 (계획, 구간)
 _fill_lock = threading.Lock()
 
 
@@ -662,10 +665,12 @@ def _update_segment(plan_id: int, index: int, **fields) -> bool:
 def _fill_segment(user_id: int, plan_id: int, segments: list[dict], index: int, tired: bool = False) -> None:
     segment = segments[index]
     script = segment["script"]
-    if index > 0:  # 첫 구간은 계획을 만들 때 전체 글을 썼다. TTS만 실패했을 수 있다
+    # 첫 구간은 계획을 만들 때 전체 글을 썼다. 글을 쓴 뒤 TTS만 실패했으면 글은 다시 쓰지 않는다(비용)
+    if index > 0 and (plan_id, index) not in _written:
         script = write_rest_script(user_id, segment, segments[index - 1], tired)
         if not _update_segment(plan_id, index, script=script):
             return
+        _written.add((plan_id, index))
     audio_id = tts.save(tts.synthesize(script, tts.voice_of(user_id)["id"]))
     if not _update_segment(plan_id, index, audio_id=audio_id):
         tts.remove(audio_id)
@@ -683,13 +688,13 @@ def _audio_field(key: tuple) -> str:
     return "explanation_audio_id" if key[-1] == "explanation" else "audio_id"
 
 
-def _next_job(plan: dict, failed: set) -> tuple | None:
+def _next_job(plan: dict, failed: dict) -> tuple | None:
     """구간 순서대로 음성이 없는 것. 퀴즈 구간에 닿으면 그 구간 문제마다 귀·눈·해설(DEC-064)."""
     groups = quiz.quiz_groups(plan["segments"], len(plan["quiz"]))
     for i, s in enumerate(plan["segments"]):
         keys = [("seg", i)] if s["kind"] in PLAYABLE else [("quiz", q, p) for q in groups.get(i, []) for p in QUIZ_PARTS]
         for key in keys:
-            if key not in failed and not _audio_ref(plan, key)[_audio_field(key)]:
+            if failed.get(key, 0) < FILL_TRIES and not _audio_ref(plan, key)[_audio_field(key)]:
                 return key
     return None
 
@@ -714,9 +719,9 @@ def _fill_quiz(user_id: int, plan_id: int, plan: dict, key: tuple) -> None:
 
 
 def _fill_rest(user_id: int, plan_id: int) -> None:
-    """음성이 없는 구간·퀴즈를 순서대로 하나씩 만든다. 실패한 것은 앱이 글을 speechSynthesis로 읽는다."""
+    """음성이 없는 구간·퀴즈를 순서대로 하나씩 만든다. FILL_TRIES번 실패한 것은 앱이 글을 speechSynthesis로 읽는다."""
     try:
-        failed = _failed.setdefault(plan_id, set())
+        failed = _failed.setdefault(plan_id, {})
         while True:
             with db.connect() as conn:
                 row = conn.execute("SELECT plan FROM plans WHERE id = ? AND finished_at IS NULL", (plan_id,)).fetchone()
@@ -733,7 +738,8 @@ def _fill_rest(user_id: int, plan_id: int) -> None:
                     _fill_quiz(user_id, plan_id, plan, key)
             except Exception:
                 log.exception("%s 음성 만들기 실패(계획 %d)", key, plan_id)
-                failed.add(key)
+                failed[key] = failed.get(key, 0) + 1
+                time.sleep(FILL_RETRY_SEC * failed[key])  # 잠깐 쉬고 다시(한도·순간 오류)
     finally:
         with _fill_lock:
             _filling.discard(plan_id)

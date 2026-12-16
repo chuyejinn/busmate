@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { VOICE_COPY } from './constants'
 import {
+  saveHeardAll,
   clearPosition,
   formatTime,
   mediaInfo,
@@ -95,5 +96,15 @@ describe('구간 이동과 표시', () => {
   it('시간 표시', () => {
     expect(formatTime(87.9)).toBe('1:27')
     expect(formatTime(NaN)).toBe('0:00')
+  })
+})
+
+describe('saveHeardAll (DEC-100)', () => {
+  it('끝까지 들은 것을 기억해서 다시 열어도 처음부터 읽지 않는다', () => {
+    const store = new Map()
+    const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }
+    const segments = [{ kind: 'listen' }, { kind: 'summary' }]
+    saveHeardAll(storage, '7', segments)
+    expect(readPosition(storage, '7', segments)).toEqual({ index: -1, time: 0 })
   })
 })

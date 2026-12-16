@@ -4,7 +4,7 @@ import { api, getJson, sendJson } from '../api'
 import Icon from '../components/Icon'
 import { effect, fetchAudio, hasAudio, releaseAudio, sharedAudio } from '../media'
 import { askPushOnce } from '../push'
-import { barOf, boardButton, scriptLines, scriptScroll, trackingText } from '../trip'
+import { barOf, boardButton, moreToRide, scriptLines, scriptScroll, trackingText } from '../trip'
 import { nextStop, readQuizAt, saveQuizAt } from '../quiz'
 import { summaryPath } from '../summary'
 import {
@@ -17,12 +17,15 @@ import {
   readPosition,
   readRate,
   replayTime,
+  saveHeardAll,
   savePosition,
   saveRate,
 } from '../player'
 
 const C = VOICE_COPY.listen
 const POLL_MS = 10000 // 나머지 구간 audio_id가 채워졌는지 다시 받는 간격
+const AUDIO_WAIT_MS = 3000 // 지금 들을 구간의 목소리가 아직 없으면 이 간격으로 다시 받는다(DEC-100)
+const AUDIO_WAIT_TRIES = 15 // 그래도 없으면(약 45초) 기기 음성으로 읽는다
 const RESUME_MS = 3000 // 외부 끊김 뒤 다시 재생을 시도하는 간격
 const POSITION_MS = 30000 // 화면이 켜져 있으면 30초마다 위치를 받는다(SPEC 5.1)
 const RATE_SET_KEY = 'rateSetFor' // 피곤 모드 0.85배를 계획마다 한 번만 맞춘다
@@ -48,12 +51,13 @@ export default function Listen({ go, path, quizMode, setQuizMode }) {
   const [pos, setPos] = useState(null) // GET /plans/{id}/position
   const [candidates, setCandidates] = useState([]) // 후보 버스 2대 이상: 번호판 끝자리를 묻는다
   const [notice, setNotice] = useState(null)
+  const [preparing, setPreparing] = useState(false) // 이 구간 목소리를 서버가 만드는 중
   const [oneMore, setOneMore] = useState(null) // 피곤 모드 마지막 "딱 한 문제만?"의 퀴즈 구간 번호
   const alerted = useRef(new Set()) // 구간마다 "곧 내려요"를 한 번만
   // 렌더와 상관없이 이벤트 처리기가 읽는 값. 다른 효과보다 먼저 맞춘다
   const latest = useRef({})
   useEffect(() => {
-    latest.current = { plan, index, rate, speech }
+    latest.current = { plan, index, rate, speech, pos }
   })
   const want = useRef(true) // 사용자가 멈추지 않았음. 자동 재생·외부 끊김 판정에 쓴다
   const startAt = useRef(0) // 구간을 열 때 옮길 위치(새로고침 복원)
@@ -190,6 +194,14 @@ export default function Listen({ go, path, quizMode, setQuizMode }) {
       return
     }
     if (next.done) {
+      if (moreToRide(latest.current.pos)) {
+        // 갈아탈 버스가 남았으면 이동을 끝내지 않는다. "탔어요"와 하차 알림이 이어져야 한다(DEC-100)
+        saveHeardAll(localStorage, planId, latest.current.plan.segments)
+        setPlaying(false)
+        setDone(true)
+        setIndex(-1)
+        return
+      }
       finish() // 마지막 구간까지 들었으면 정리 카드(SPEC 7)
       return
     }
@@ -225,8 +237,23 @@ export default function Listen({ go, path, quizMode, setQuizMode }) {
     savePosition(localStorage, planId, index, startAt.current)
     ;(async () => {
       try {
-        if (!seg.audio_id) throw new Error('no audio yet')
-        const url = await fetchAudio(seg.audio_id)
+        // 서버가 아직 이 구간 목소리를 만드는 중이면 잠깐 기다린다. 바로 기기 음성으로 가면 요지만 읽고 지나간다(DEC-100)
+        let audioId = seg.audio_id
+        if (!audioId) setPreparing(true)
+        for (let t = 0; !audioId && t < AUDIO_WAIT_TRIES; t++) {
+          await new Promise((r) => setTimeout(r, AUDIO_WAIT_MS))
+          if (cancelled) return
+          const fresh = await loadPlan(planId).catch(() => null)
+          if (cancelled) return
+          if (fresh) {
+            setPlan(fresh)
+            latest.current.plan = fresh
+            audioId = fresh.segments[index]?.audio_id
+          }
+        }
+        setPreparing(false)
+        if (!audioId) throw new Error('no audio yet')
+        const url = await fetchAudio(audioId)
         if (cancelled) return
         switching.current = true
         audio.loop = false // 퀴즈 대기 배경음이 켠 반복을 끈다
@@ -238,11 +265,12 @@ export default function Listen({ go, path, quizMode, setQuizMode }) {
       } catch {
         if (cancelled) return
         setSpeech(true)
-        if (want.current) speak(seg.script)
+        if (want.current) speak(latest.current.plan.segments[index].script)
       }
     })()
     return () => {
       cancelled = true
+      setPreparing(false)
       utter.current = null
       speechSynthesis.cancel()
     }
@@ -350,7 +378,7 @@ export default function Listen({ go, path, quizMode, setQuizMode }) {
       },
       timeupdate: () => {
         setTime(audio.currentTime)
-        savePosition(localStorage, planId, latest.current.index, audio.currentTime)
+        if (latest.current.index >= 0) savePosition(localStorage, planId, latest.current.index, audio.currentTime)
       },
     }
     for (const [name, fn] of Object.entries(on)) audio.addEventListener(name, fn)
@@ -533,7 +561,7 @@ export default function Listen({ go, path, quizMode, setQuizMode }) {
               <i style={{ width: `${duration ? Math.min(100, (time / duration) * 100) : 0}%` }} />
             </div>
             <div className="np-meta">
-              <span>{speech ? C.speech : `${formatTime(time)} / ${formatTime(duration)}`}</span>
+              <span>{preparing ? C.preparing : speech ? C.speech : `${formatTime(time)} / ${formatTime(duration)}`}</span>
               {label &&
                 !tired &&
                 (nextIsQuiz ? (
@@ -572,7 +600,7 @@ export default function Listen({ go, path, quizMode, setQuizMode }) {
         )}
         {notice && <p className="desc-14 mt-16">{notice}</p>}
         {interrupted && <p className="desc-14 mt-16">{C.interrupted}</p>}
-        {done && <p className="desc-14 mt-16">{C.done}</p>}
+        {done && <p className="desc-14 mt-16">{moreToRide(pos) ? C.doneRide(nextLeg?.bus_no) : C.done}</p>}
       </div>
       {tired ? (
         // 피곤 모드: 더 어두운 화면에 버튼 2개(멈춤 / 그만)만(SPEC 3.4)
@@ -599,7 +627,7 @@ export default function Listen({ go, path, quizMode, setQuizMode }) {
               {boardBtn.text}
             </button>
           )}
-          <button className="quiet" onClick={() => finish(index, time)}>
+          <button className="quiet" onClick={() => (done ? finish() : finish(index, time))}>
             {C.stop}
           </button>
         </>

@@ -32,12 +32,16 @@ export function savePosition(storage, planId, index, time) {
   storage.setItem(positionKey(planId), JSON.stringify({ index, time }))
 }
 
+export const saveHeardAll = (storage, planId, segments) => savePosition(storage, planId, segments.length, 0)
+
 export const clearPosition = (storage, planId) => storage.removeItem(positionKey(planId))
 
 // 저장한 구간·위치. 없거나 이 계획과 맞지 않으면 첫 들을 구간의 처음.
 export function readPosition(storage, planId, segments) {
   try {
     const { index, time } = JSON.parse(storage.getItem(positionKey(planId)))
+    // 끝까지 들었지만 갈아탈 버스가 남아 이동을 끝내지 않은 상태(DEC-100): saveHeardAll이 구간 수를 넣어 둔다
+    if (index === segments.length) return { index: -1, time: 0 }
     if (PLAYABLE.includes(segments[index]?.kind)) return { index, time: Math.max(0, Number(time) || 0) }
   } catch {
     // 저장값이 없거나 깨짐

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  moreToRide,
   barOf,
   boardButton,
   dateText,
@@ -212,5 +213,19 @@ describe('눈 모드 듣기 글', () => {
     expect(scriptScroll(0.5, 1000, 200)).toBe(400)
     expect(scriptScroll(2, 1000, 200)).toBe(800)
     expect(scriptScroll(0.5, 100, 200)).toBe(0)
+  })
+})
+
+describe('moreToRide (DEC-100)', () => {
+  const legs = [{ bus_no: '302' }, { bus_no: '8106' }]
+  it('갈아탈 버스가 남았으면 이동을 끝내지 않는다', () => {
+    expect(moreToRide({ started: true, phase: 'riding', leg: 0, legs })).toBe(true)
+    expect(moreToRide({ started: true, phase: 'waiting', leg: 0, legs })).toBe(true)
+  })
+  it('마지막 버스이거나 끝났거나 노선이 없으면 끝낸다', () => {
+    expect(moreToRide({ started: true, phase: 'riding', leg: 1, legs })).toBe(false)
+    expect(moreToRide({ started: true, phase: 'done', leg: 0, legs })).toBe(false)
+    expect(moreToRide({ started: true, phase: 'riding', leg: 0, legs: [{ bus_no: null }] })).toBe(false)
+    expect(moreToRide(null)).toBe(false)
   })
 })

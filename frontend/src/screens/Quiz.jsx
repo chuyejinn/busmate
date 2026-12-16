@@ -1,9 +1,10 @@
+import { moreToRide } from '../trip'
 import { useEffect, useRef, useState } from 'react'
 import { APP_NAME, VOICE_COPY } from '../constants'
-import { api } from '../api'
+import { api, getJson } from '../api'
 import Icon from '../components/Icon'
 import { clipAudio, effect, fetchAudio, sharedAudio } from '../media'
-import { readRate, savePosition } from '../player'
+import { readRate, saveHeardAll, savePosition } from '../player'
 import {
   EAR_SIDES,
   canAnswer,
@@ -184,7 +185,15 @@ export default function Quiz({ go, path, quizMode, setQuizMode }) {
     }
     stopAll()
     if (next.done) {
-      go(`/summary/${planId}`)
+      // 갈아탈 버스가 남았으면 이동을 끝내지 않고 듣기 화면에서 "탔어요"를 기다린다(DEC-100)
+      getJson(`/plans/${planId}/position`)
+        .catch(() => null)
+        .then((pos) => {
+          if (moreToRide(pos)) {
+            saveHeardAll(localStorage, planId, p.segments)
+            go(`/trip/${planId}`)
+          } else go(`/summary/${planId}`)
+        })
       return
     }
     if (next.listen >= 0) savePosition(localStorage, planId, next.listen, 0)

@@ -15,6 +15,8 @@ DEFAULT_VOICE = VOICES[0]
 # 설정 › 미리 듣기 고정 문장. 목소리별로 한 번 만들어 재사용한다(SPEC 5.4, PRD 9.4 G7)
 VOICE_SAMPLE_TEXT = "안녕하세요. 오늘 출근길도 제가 함께 공부할게요."
 
+FILL_TRIES = 3  # 구간·퀴즈 음성 만들기를 이만큼 해 보고 안 되면 기기 음성(DEC-100)
+FILL_RETRY_SEC = 2  # 다시 만들기 전에 쉬는 초 × 실패 횟수
 CHARS_PER_MINUTE = 300  # 스크립트 길이 = 듣기 분 × 분당 글자 수(SPEC 4.3, 초기값)
 # 새 계획 첫 듣기 구간 상한(분). 30초 안에 첫 음성까지 만들기 위해(PRD 9.4 G24 ⑪)
 FIRST_LISTEN_MINUTES = 4

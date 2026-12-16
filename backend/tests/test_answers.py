@@ -5,6 +5,7 @@ import json
 import pytest
 
 from app import db, llm, plans, tools, tts
+from app.constants import FILL_TRIES
 from test_audio import material, seg, wait_filled  # noqa: F401  (fixture)
 from test_plans import client  # noqa: F401  (fixture)
 
@@ -186,7 +187,7 @@ def test_quiz_audio_is_made_in_order_after_earlier_segments(material, monkeypatc
     ]
 
 
-def test_quiz_audio_failure_is_not_retried(material, monkeypatch):  # noqa: F811
+def test_quiz_audio_failure_is_retried_a_few_times_only(material, monkeypatch):  # noqa: F811
     calls = []
 
     def synthesize(text, voice):
@@ -200,10 +201,10 @@ def test_quiz_audio_failure_is_not_retried(material, monkeypatch):  # noqa: F811
     plan = wait_filled(plan_id)
     # 받지 못한 문제·해설은 앱이 speechSynthesis로 읽는다(SPEC 5.4)
     assert plan["quiz"][0]["ear"]["audio_id"] is None and plan["quiz"][0]["explanation_audio_id"] is None
-    assert len(calls) == 3
+    assert len(calls) == 3 * FILL_TRIES  # 귀·눈·해설을 FILL_TRIES번씩(DEC-100)
     material.get(f"/plans/{plan_id}")
     wait_filled(plan_id)
-    assert len(calls) == 3  # 실패한 것은 다시 부르지 않는다(비용)
+    assert len(calls) == 3 * FILL_TRIES  # 그 뒤에는 다시 부르지 않는다(비용)
 
 
 def test_audio_is_not_cached_by_browser(client):  # noqa: F811

@@ -6,6 +6,7 @@ import time
 import pytest
 
 from app import db, llm, plans, tts
+from app.constants import FILL_TRIES
 from test_materials import make_pdf, upload
 from test_plans import client  # noqa: F401  (fixture)
 
@@ -140,7 +141,7 @@ def test_first_segment_without_audio_only_needs_tts(material, monkeypatch):
     assert plan["segments"][0]["audio_id"] and plan["segments"][0]["script"] == "카드 글이에요."
 
 
-def test_llm_failure_keeps_gist_and_is_not_retried(material, monkeypatch):
+def test_llm_failure_keeps_gist_and_is_retried_a_few_times_only(material, monkeypatch):
     calls = []
 
     def generate(system, prompt, schema=None):
@@ -153,10 +154,10 @@ def test_llm_failure_keeps_gist_and_is_not_retried(material, monkeypatch):
     plan = wait_filled(plan_id)
     # 받지 못한 구간은 앱이 script를 speechSynthesis로 읽는다(SPEC 5.4)
     assert plan["segments"][1]["script"] == "풀링층의 요지예요." and plan["segments"][1]["audio_id"] is None
-    assert len(calls) == 2  # 실패한 구간을 건너뛰고 다음 구간은 만든다
+    assert len(calls) == 2 * FILL_TRIES  # 구간마다 FILL_TRIES번 해 보고 다음 구간으로 간다(DEC-100)
     material.get(f"/plans/{plan_id}")
     wait_filled(plan_id)
-    assert len(calls) == 2  # 앱이 다시 받아도 실패한 구간을 계속 다시 부르지 않는다(비용)
+    assert len(calls) == 2 * FILL_TRIES  # 앱이 다시 받아도 실패한 구간을 계속 다시 부르지 않는다(비용)
 
 
 def test_tts_failure_keeps_new_script_for_speech(material, monkeypatch):
@@ -170,6 +171,29 @@ def test_tts_failure_keeps_new_script_for_speech(material, monkeypatch):
     material.get(f"/plans/{plan_id}")
     plan = wait_filled(plan_id)
     assert plan["segments"][1]["script"] == REST_SCRIPT and plan["segments"][1]["audio_id"] is None
+
+
+def test_tts_recovers_on_retry_without_rewriting_script(material, monkeypatch):
+    # 한 번 실패한 목소리는 다시 만들고, 이미 쓴 글은 다시 쓰지 않는다(DEC-100)
+    written, spoken = [], []
+
+    def generate(system, prompt, schema=None):
+        written.append(prompt)
+        return REST_SCRIPT, "claude"
+
+    def synthesize(text, voice):
+        spoken.append(text)
+        if len(spoken) == 1:
+            raise RuntimeError("tts down")
+        return b"ID3"
+
+    monkeypatch.setattr(llm, "generate", generate)
+    monkeypatch.setattr(tts, "synthesize", synthesize)
+    plan_id = insert_plan(outline(tts.save(b"ID3")))
+    material.get(f"/plans/{plan_id}")
+    plan = wait_filled(plan_id)
+    assert all(s["audio_id"] for s in plan["segments"] if s["kind"] in ("listen", "summary"))
+    assert len(written) == len({*written})
 
 
 def test_finished_plan_is_not_filled(material, monkeypatch):

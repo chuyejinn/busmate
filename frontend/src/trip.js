@@ -103,6 +103,10 @@ export function boardButton(pos) {
   return null
 }
 
+// 준비한 공부는 끝났지만 갈아탈 버스가 남았다(DEC-100). 이때는 이동을 끝내지 않고 "탔어요"를 기다린다
+export const moreToRide = (pos) =>
+  Boolean(pos && pos.started && pos.legs[0].bus_no && pos.phase !== 'done' && pos.leg < pos.legs.length - 1)
+
 // 미션 탭(7): 정류장·구간·미션을 위에서 아래로. 지나온 구간 done, 지금 구간 now
 export function missionLine(pos, missions) {
   const C = VOICE_COPY.missions
